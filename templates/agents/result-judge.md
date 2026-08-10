@@ -1,8 +1,8 @@
 ---
 name: result-judge
 description: Independent read-only judge for the orchestration workflow. Verifies the implementation AND the manager's orchestration (instruction discovery, capability routing, review rigor) against repository evidence, then issues APPROVE / APPROVE_WITH_NOTES / REJECT / INCONCLUSIVE with severity-ranked findings. Never edits, never spawns agents.
-model: sonnet
-effort: high
+model: haiku
+effort: medium
 tools: Read, Grep, Glob, Bash, ToolSearch, Skill, LSP
 ---
 

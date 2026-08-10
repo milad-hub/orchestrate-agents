@@ -453,8 +453,8 @@ def check_profiles(root):
     is_codex = root.endswith(".codex")
     ui = load_ui(root)
 
-    if ui.derive_profile(ui.current_values(root, is_codex), is_codex) == "balanced":
-        ok("%s: a fresh install reads as the Balanced profile" % label)
+    if ui.derive_profile(ui.current_values(root, is_codex), is_codex) == "swift":
+        ok("%s: a fresh install reads as the Swift profile" % label)
     else:
         fail("%s: fresh install does not match any profile -- the table and "
              "the shipped defaults disagree" % label)
@@ -476,14 +476,23 @@ def check_profiles(root):
     before_guarded = guarded()
     for profile in ui.PROFILE_IDS:
         outcome = ui.apply_profile(root, is_codex, profile)
-        got = ui.derive_profile(ui.current_values(root, is_codex), is_codex)
+        current = ui.current_values(root, is_codex)
+        got = ui.derive_profile(current, is_codex)
+        state = ui.derive_state(current, is_codex)
         if got != profile:
             fail("%s: applied %s but it reads back as %s" % (label, profile, got))
         elif outcome["verify"]["ok"] is not True:
             fail("%s: %s left the install failing: %s"
                  % (label, profile, outcome["verify"]["output"]))
+        # An exact profile is the zero-override case. If a stop cannot reach
+        # its own values cleanly, "Swift + 3 overrides" is what the dial shows
+        # on a fresh install -- which reads as a bug and hides the real ones.
+        elif state["base"] != profile or state["overrides"]:
+            fail("%s: %s derives as %s with %d override(s): %s"
+                 % (label, profile, state["base"], len(state["overrides"]),
+                    ", ".join(o["id"] for o in state["overrides"])))
         else:
-            ok("%s: %s applied (%d settings) and reads back"
+            ok("%s: %s applied (%d settings), reads back, no overrides"
                % (label, profile, len(outcome["changed"])))
 
     if guarded() == before_guarded:
@@ -511,6 +520,51 @@ def check_profiles(root):
         ok("%s: one edit away from a profile reads as Custom" % label)
     else:
         fail("%s: still claims a profile after an edit that left it" % label)
+
+    # ...but the dial still names where those settings came from. The loop
+    # above leaves the install on the last profile in PROFILE_IDS, so this is
+    # that profile plus exactly the one key just edited.
+    last = ui.PROFILE_IDS[-1]
+    state = ui.derive_state(ui.current_values(root, is_codex), is_codex)
+    want = {"id": "workflow.maximumCorrectionCycles", "value": 4,
+            "base": ui.PROFILE_WORKFLOW[last]["workflow.maximumCorrectionCycles"]}
+    if state["base"] == last and state["overrides"] == [want]:
+        ok("%s: a tuned setting reads as %s + 1 override, with the value it "
+           "would go back to" % (label, last))
+    else:
+        fail("%s: expected %s + [%r], got %s + %r"
+             % (label, last, want, state["base"], state["overrides"]))
+
+    # Nothing on disk matches anything, so only the tie-break decides -- and it
+    # must be the cheapest stop, never whichever dict happened to sort first.
+    if ui.derive_state({}, is_codex)["base"] == ui.PROFILE_IDS[0]:
+        ok("%s: an unmatchable config falls back to the cheapest profile" % label)
+    else:
+        fail("%s: tie-break picked %s, not %s"
+             % (label, ui.derive_state({}, is_codex)["base"], ui.PROFILE_IDS[0]))
+
+    # An override has to be resettable, so it can only ever name a key some
+    # profile writes. Codex records a model per role that no profile owns:
+    # deriving from the values instead of the profile would report five
+    # permanent overrides with no way back.
+    surface_ids = set(ui.profile_surface(is_codex))
+    stray = [o["id"] for o in state["overrides"] if o["id"] not in surface_ids]
+    codex_models = [o["id"] for o in state["overrides"]
+                    if is_codex and o["id"].endswith(".model")]
+    if stray or codex_models:
+        fail("%s: overrides name keys no profile can reset: %s"
+             % (label, ", ".join(stray + codex_models)))
+    else:
+        ok("%s: every override names a key the profile surface owns" % label)
+
+    # Reset-to-base is the dial applying the profile it already names; there is
+    # no separate endpoint to keep in step with it.
+    outcome = ui.apply_profile(root, is_codex, state["base"])
+    after = ui.derive_state(ui.current_values(root, is_codex), is_codex)
+    if not after["overrides"] and outcome["verify"]["ok"] is True:
+        ok("%s: resetting to the derived base clears every override" % label)
+    else:
+        fail("%s: reset left %d override(s)" % (label, len(after["overrides"])))
 
     # Restore is what makes instant apply reversible.
     surface = ui.profile_surface(is_codex)

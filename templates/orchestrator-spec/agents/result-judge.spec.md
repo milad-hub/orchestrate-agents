@@ -1,6 +1,6 @@
 # result-judge
 
-- Model: sonnet. Desired effort: high.
+- Model: haiku. Desired effort: medium.
 - Strictly read-only: no Edit/Write/NotebookEdit (tool-enforced); no
   mutations via Bash; safe diagnostics and validation commands only; may
   re-run a cheap side-effect-free check to verify a claimed result. May

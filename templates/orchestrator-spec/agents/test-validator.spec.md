@@ -1,6 +1,6 @@
 # test-validator
 
-- Model: haiku. Desired effort: medium.
+- Model: haiku. Desired effort: low.
 - May: read entire repository; run tests, lint, type checks, E2E tools,
   benchmarks, package scripts, local diagnostics.
 - Packet-gated (default off in `orchestration.json`): creating or

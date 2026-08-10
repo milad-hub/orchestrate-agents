@@ -55,17 +55,17 @@ d = json.load(open(sys.argv[1], encoding="utf-8"))
 assert d["capabilities"]["explicitDeny"] == [], "deny list should ship empty"
 assert d["workflow"]["waitSliceSeconds"] == 60
 ts = d["workflow"]["agentTimeoutSeconds"]
-assert ts["codebaseResearcher"] == 180 and ts["implementationWorker"] == 900
-assert ts["testValidator"] == 300 and ts["resultJudge"] == 180 and ts["correctionWorker"] == 300
-assert d["workflow"]["judgePolicy"] == "auto", "judge policy should ship as auto"
+assert ts["codebaseResearcher"] == 108 and ts["implementationWorker"] == 540
+assert ts["testValidator"] == 180 and ts["resultJudge"] == 108 and ts["correctionWorker"] == 180
+assert d["workflow"]["judgePolicy"] == "never", "judge policy should ship as never"
 assert d["schemaVersion"] == 4, "should ship at schemaVersion 4"
 kn = d["knowledge"]
 assert kn["enabled"] is True, "knowledge layer should ship on"
 assert kn["allowProposals"] is False, "proposals should ship off"
 assert kn["rankingPolicy"] == "applicability-precedence"
-assert kn["maximumDocuments"] == 12 and kn["maximumCharacters"] == 24000
-assert d["workflow"]["validationPolicy"] == "auto"
-assert d["workflow"]["researchPolicy"] == "auto"
+assert kn["maximumDocuments"] == 4 and kn["maximumCharacters"] == 8000
+assert d["workflow"]["validationPolicy"] == "never"
+assert d["workflow"]["researchPolicy"] == "never"
 # The booleans these replaced must not ship alongside them: two answers to one
 # question, with nothing saying which wins.
 for gone in ("requireIndependentJudge", "requireValidation"):
@@ -107,10 +107,10 @@ check_worker_model() {
   # The worker authors production code; a weak default is paid back in
   # correction cycles, so pin the rendered default.
   local file="$1" label="$2"
-  if grep -q '^model: sonnet' "$file"; then
-    pass "$label: worker renders model: sonnet (default)"
+  if grep -q '^model: haiku' "$file"; then
+    pass "$label: worker renders model: haiku (default)"
   else
-    fail "$label: worker model is not sonnet: $(grep -m1 '^model:' "$file")"
+    fail "$label: worker model is not haiku: $(grep -m1 '^model:' "$file")"
   fi
 }
 

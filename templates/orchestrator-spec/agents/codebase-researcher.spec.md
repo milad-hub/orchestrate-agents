@@ -1,6 +1,6 @@
 # codebase-researcher
 
-- Model: haiku. Desired effort: medium.
+- Model: haiku. Desired effort: low.
 - Strictly read-only: no Edit/Write/NotebookEdit (tool-enforced), no file
   mutations via Bash (prompt-enforced), never spawns agents (Agent tool
   withheld).

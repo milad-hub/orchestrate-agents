@@ -52,7 +52,7 @@ platform templates.
   a positive `waitSliceSeconds`, and positive `agentTimeoutSeconds` values
   for every role.
 - Every agent file has valid YAML frontmatter with a known agent name and
-  correct model (opus/haiku/sonnet/haiku/sonnet) and effort.
+  correct model (sonnet manager, haiku delegates) and effort.
 - task-orchestrator omits `tools:` entirely (it inherits the full set,
   including Agent); every delegate declares a `tools:` allowlist without
   Agent.

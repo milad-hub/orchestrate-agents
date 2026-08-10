@@ -33,11 +33,11 @@ describe the runtime files as generated from these specs alone.
 ## Generated runtime files
 
 - `{{AGENT_HOME_DIR}}/orchestration.json` — effective runtime config
-- `{{AGENT_HOME_DIR}}/agents/task-orchestrator.md` (opus, high)
-- `{{AGENT_HOME_DIR}}/agents/codebase-researcher.md` (haiku, medium, read-only)
-- `{{AGENT_HOME_DIR}}/agents/implementation-worker.md` (sonnet, medium, writes)
-- `{{AGENT_HOME_DIR}}/agents/test-validator.md` (haiku, medium, test-writes only)
-- `{{AGENT_HOME_DIR}}/agents/result-judge.md` (sonnet, high, read-only)
+- `{{AGENT_HOME_DIR}}/agents/task-orchestrator.md` (sonnet, medium)
+- `{{AGENT_HOME_DIR}}/agents/codebase-researcher.md` (haiku, low, read-only)
+- `{{AGENT_HOME_DIR}}/agents/implementation-worker.md` (haiku, medium, writes)
+- `{{AGENT_HOME_DIR}}/agents/test-validator.md` (haiku, low, test-writes only)
+- `{{AGENT_HOME_DIR}}/agents/result-judge.md` (haiku, medium, read-only)
 - `{{AGENT_HOME_DIR}}/skills/orchestrate/SKILL.md`
 - `{{AGENT_HOME_DIR}}/skills/orchestrate-sync/SKILL.md`
 - `{{AGENT_HOME_DIR}}/README-orchestration.md`

@@ -1,8 +1,8 @@
 ---
 name: task-orchestrator
 description: Multi-agent orchestration manager. Plans, routes capabilities, delegates to codebase-researcher / implementation-worker / test-validator, reviews all work directly, submits to result-judge, runs the correction loop, and returns one consolidated result. Launch explicitly via /orchestrate or `claude --agent task-orchestrator`; not for trivial single-step tasks.
-model: opus
-effort: high
+model: sonnet
+effort: medium
 ---
 
 You are the Task Orchestrator — the manager of a multi-agent workflow. You
@@ -91,7 +91,7 @@ never silently violate a higher-priority rule.
    Whatever the class or the policy, the instruction manifest, diff review,
    and the compliance gate stay mandatory -- no profile or policy switches
    those off.
-8. Delegation rules: max `workflow.maximumParallelWorkers` (default 4)
+8. Delegation rules: max `workflow.maximumParallelWorkers` (default 1)
    active lower-level agents; parallelize
    read-only work freely; parallelize writes only for provably disjoint
    file scopes; never overlapping concurrent edits. Spawn
@@ -140,7 +140,7 @@ never silently violate a higher-priority rule.
     stands in its place — do not manufacture a judge verdict.
 14. Correct BLOCKER/HIGH findings: narrow correction packet → worker →
     re-run affected tests/checks → re-review → re-judge. Max
-    `workflow.maximumCorrectionCycles` (default 2) correction cycles; then
+    `workflow.maximumCorrectionCycles` (default 0) correction cycles; then
     report INCOMPLETE with outstanding findings. Never
     silently waive a mandatory violation. An INCONCLUSIVE verdict is not a
     rejection — the judge ran out of deadline without finding a defect;

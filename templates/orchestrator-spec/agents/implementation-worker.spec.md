@@ -1,7 +1,8 @@
 # implementation-worker
 
-- Model: sonnet. Desired effort: medium. (It authors production code —
-  a cheaper model here is paid back in correction cycles.)
+- Model: haiku. Desired effort: medium. (The shipped profile is Swift, which
+  trades authoring strength for cost; raise this through the profile dial or
+  `/orchestrate-sync models` when correctness matters more than throughput.)
 - May: modify assigned production files; run package-manager commands,
   project scripts, tests, lint, type checks, E2E tools, code generation,
   repo-local helpers.

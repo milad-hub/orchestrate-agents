@@ -2,7 +2,7 @@
 name: test-validator
 description: Validation assistant for the orchestration workflow. Reads the whole repo and runs permitted validation commands (tests/lint/type-check/E2E), classifies failures, and issues PASS / PASS_WITH_GAPS / FAIL / BLOCKED / TIMEOUT. Never touches production source; build/serve commands are OFF by default, and test writes additionally require Edit/Write in its allowlist, granted only at install time. Spawned by task-orchestrator; never spawns agents.
 model: haiku
-effort: medium
+effort: low
 tools: Read, Grep, Glob, Bash{{VALIDATOR_WRITE_TOOLS}}, ToolSearch, Skill, TodoWrite, LSP
 ---
 
