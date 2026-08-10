@@ -321,14 +321,17 @@ PROFILE_LABELS = {
     "exhaustive": "Exhaustive",
 }
 PROFILE_BLURBS = {
-    "swift": "One worker, no research, no judge, no validation gate. Cheapest "
-             "and quickest; the manager's own review is the only check.",
-    "balanced": "What the bundle ships. The manager decides who is involved "
-                "from the task's class.",
-    "thorough": "Judge and validation on every run, stronger models for "
-                "review, more room to correct.",
-    "exhaustive": "Everything on, best models, longest deadlines. For work you "
-                  "would not ship without a second opinion.",
+    "swift": "What the bundle ships. One worker on the cheapest model, and a "
+             "manager that researches, plans, delegates and checks the result "
+             "itself. No research, judge or validation delegate.",
+    "balanced": "Swift's shape with a stronger manager and three workers, so "
+                "disjoint work splits up. Still no research, judge or "
+                "validation delegate -- the manager's own review is the check.",
+    "thorough": "The whole pipeline: researcher, validation and an independent "
+                "judge on every run, mid-tier models, room to correct.",
+    "exhaustive": "The whole pipeline at the best models and the highest "
+                  "effort, with the longest deadlines. For work you would not "
+                  "ship without a second opinion.",
 }
 
 # Workflow half -- identical on both platforms.
@@ -343,16 +346,16 @@ PROFILE_WORKFLOW = {
         "workflow.delegateOnlyWhenUseful": True,
     },
     "balanced": {
-        "workflow.researchPolicy": "auto",
-        "workflow.judgePolicy": "auto",
-        "workflow.validationPolicy": "auto",
-        "workflow.maximumParallelWorkers": 4,
-        "workflow.maximumCorrectionCycles": 2,
+        "workflow.researchPolicy": "never",
+        "workflow.judgePolicy": "never",
+        "workflow.validationPolicy": "never",
+        "workflow.maximumParallelWorkers": 3,
+        "workflow.maximumCorrectionCycles": 1,
         "workflow.maximumAgentRetries": 0,
         "workflow.delegateOnlyWhenUseful": True,
     },
     "thorough": {
-        "workflow.researchPolicy": "auto",
+        "workflow.researchPolicy": "always",
         "workflow.judgePolicy": "always",
         "workflow.validationPolicy": "always",
         "workflow.maximumParallelWorkers": 4,
@@ -375,20 +378,20 @@ PROFILE_WORKFLOW = {
 PROFILE_EFFORT = {
     "swift": {"orchestrator": "medium", "researcher": "low", "worker": "medium",
               "validator": "low", "judge": "medium"},
-    "balanced": {"orchestrator": "high", "researcher": "medium",
-                 "worker": "medium", "validator": "medium", "judge": "high"},
+    "balanced": {"orchestrator": "medium", "researcher": "low",
+                 "worker": "medium", "validator": "low", "judge": "medium"},
     "thorough": {"orchestrator": "high", "researcher": "medium",
-                 "worker": "high", "validator": "medium", "judge": "high"},
+                 "worker": "medium", "validator": "medium", "judge": "medium"},
     "exhaustive": {"orchestrator": "high", "researcher": "high",
                    "worker": "high", "validator": "high", "judge": "high"},
 }
 PROFILE_MODEL = {
     "swift": {"orchestrator": "sonnet", "researcher": "haiku",
-              "worker": "haiku", "validator": "haiku", "judge": "sonnet"},
+              "worker": "haiku", "validator": "haiku", "judge": "haiku"},
     "balanced": {"orchestrator": "opus", "researcher": "haiku",
+                 "worker": "haiku", "validator": "haiku", "judge": "haiku"},
+    "thorough": {"orchestrator": "opus", "researcher": "haiku",
                  "worker": "sonnet", "validator": "haiku", "judge": "sonnet"},
-    "thorough": {"orchestrator": "opus", "researcher": "sonnet",
-                 "worker": "sonnet", "validator": "haiku", "judge": "opus"},
     "exhaustive": {"orchestrator": "opus", "researcher": "sonnet",
                    "worker": "opus", "validator": "sonnet", "judge": "opus"},
 }
@@ -430,8 +433,36 @@ def profile_values(profile, is_codex):
 
 
 def profile_surface(is_codex):
-    """The keys profiles own, so everything else is provably untouched."""
-    return sorted(profile_values("balanced", is_codex))
+    """The keys profiles own, so everything else is provably untouched.
+
+    The union, not one profile's keys: a key that only one stop writes would
+    otherwise be invisible to Revert and to Reset, which is the quietest way
+    for a setting to become unresettable.
+    """
+    keys = set()
+    for profile in PROFILE_IDS:
+        keys.update(profile_values(profile, is_codex))
+    return sorted(keys)
+
+
+def derive_state(values, is_codex):
+    """The nearest profile, and every key that has since been tuned off it.
+
+    Compared over the keys a PROFILE writes, never over the keys `values`
+    happens to carry: a Codex install still records a model per role that no
+    profile owns, and iterating `values` would report five overrides with
+    nothing able to reset them.
+    """
+    def drift(profile):
+        wanted = profile_values(profile, is_codex)
+        return [{"id": key, "value": values.get(key), "base": want}
+                for key, want in sorted(wanted.items())
+                if values.get(key) != want]
+
+    # min() is stable, so a tie is settled by PROFILE_IDS order -- the cheaper
+    # profile wins, which is the safer of two equally true labels.
+    best = min(PROFILE_IDS, key=lambda p: len(drift(p)))
+    return {"base": best, "overrides": drift(best)}
 
 
 def derive_profile(values, is_codex):
@@ -439,12 +470,11 @@ def derive_profile(values, is_codex):
 
     Derived rather than stored: a recorded name goes stale the moment someone
     changes one toggle, and then the dial lies about what is configured.
+    'custom' means a base plus at least one override; `derive_state` is what
+    names the base and lists them.
     """
-    for profile in PROFILE_IDS:
-        wanted = profile_values(profile, is_codex)
-        if all(values.get(k) == v for k, v in wanted.items()):
-            return profile
-    return "custom"
+    state = derive_state(values, is_codex)
+    return state["base"] if not state["overrides"] else "custom"
 
 
 def profiles_for(is_codex):
@@ -962,11 +992,14 @@ def find_targets(root):
 def target_state(pid, label, directory):
     is_codex = pid == "codex"
     values = current_values(directory, is_codex)
+    state = derive_state(values, is_codex)
     return {"id": pid, "label": label, "dir": directory,
             "fields": build_fields(is_codex),
             "values": values,
             "profiles": profiles_for(is_codex),
-            "profile": derive_profile(values, is_codex),
+            "profile": state["base"] if not state["overrides"] else "custom",
+            "base": state["base"],
+            "overrides": state["overrides"],
             "surface": profile_surface(is_codex),
             "sync": sync_status(directory),
             "verify": run_verify(directory)}
@@ -1042,10 +1075,28 @@ function setControl(row, value) {
   else c.value = value === null || value === undefined ? "" : value;
 }
 
+// Values and override badges in one walk. Every caller that writes settings
+// already calls this, so the badges follow a save, a profile and a revert for
+// free -- and it runs before cascade(), so appending a tag never lands in the
+// middle of a row's animation.
 function patchValues(target) {
+  const ov = {};
+  (target.overrides || []).forEach(o => { ov[o.id] = o; });
+  const base = baseProfile(target);
   document.querySelectorAll("[data-fid]").forEach(row => {
     const fid = row.getAttribute("data-fid");
     if (fid in target.values) setControl(row, target.values[fid]);
+    const o = ov[fid];
+    row.classList.toggle("off-base", !!o);
+    const old = row.querySelector(".basetag");
+    if (old) old.remove();
+    const ctl = row.querySelector(".ctl");
+    if (o && ctl) {
+      const tag = el("span", "basetag", show(o.base));
+      tag.title = (base ? base.label : "the profile") + " sets this to "
+                  + show(o.base);
+      ctl.appendChild(tag);
+    }
   });
 }
 
@@ -1089,8 +1140,8 @@ function save(target, f, value) {
   api("/api/set", {platform: target.id, id: f.id, value: value})
     .then(res => {
       if (res.error) { status(res.error, "bad"); return; }
+      absorb(target.id, res);
       const t = STATE.targets.find(x => x.id === target.id);
-      t.values = res.values; t.verify = res.verify; t.sync = res.sync;
       if (res.verify.ok === false) {
         status("wrote " + res.wrote + " - verify-install.py now FAILS: "
                + res.verify.output, "bad");
@@ -1165,15 +1216,43 @@ function gate(target) {
 // The dial, and the undo that makes applying instantly a fair trade.
 let UNDO = {};
 
-function profileName(target, known) {
-  return known === -1 ? "Custom" : target.profiles[known].label;
+function show(v) {
+  if (Array.isArray(v)) return v.length ? v.join(", ") : "empty";
+  return String(v);
 }
 
-function profileBlurb(target, known) {
-  return known === -1
-    ? "These settings do not match a profile. Pick one to replace them, or "
-      + "keep tuning by hand."
-    : target.profiles[known].blurb;
+function baseProfile(target) {
+  return target.profiles.filter(p => p.id === target.base)[0];
+}
+
+function fieldTitle(target, fid) {
+  const f = target.fields.filter(x => x.id === fid)[0];
+  return f ? f.title : fid;
+}
+
+// A tuned setting does not stop the dial naming where it came from. "Custom"
+// named nothing and offered nothing to go back to; a base plus a count says
+// what this is and implies the way back.
+function profileName(target) {
+  const p = baseProfile(target);
+  const n = (target.overrides || []).length;
+  if (!p) return "Custom";
+  return p.label + (n ? " + " + n + (n === 1 ? " override" : " overrides") : "");
+}
+
+function profileBlurb(target) {
+  const p = baseProfile(target);
+  return p ? p.blurb : "";
+}
+
+function tunedNote(target) {
+  const ov = target.overrides || [];
+  if (!ov.length) return "";
+  const p = baseProfile(target);
+  const names = ov.slice(0, 3).map(o => fieldTitle(target, o.id));
+  const rest = ov.length - names.length;
+  return "Tuned off " + (p ? p.label : "the profile") + ": "
+         + names.join(", ") + (rest ? ", +" + rest + " more" : "");
 }
 
 function revertButton(target) {
@@ -1196,34 +1275,54 @@ function revertButton(target) {
   return undo;
 }
 
+// Reset writes the base profile back over the tuned keys, so it is just an
+// apply of the profile the dial already names -- same batch, same verify,
+// same rollback. Revert is the session-scoped undo of the last apply, so
+// after a Reset it brings the overrides back; the two compose.
+function resetButton(target) {
+  const p = baseProfile(target);
+  const label = p ? p.label : "profile";
+  const b = el("button", "reset", "Reset to " + label);
+  b.title = "Write " + label + "'s values back over the "
+            + (target.overrides || []).length + " tuned setting(s).";
+  b.onclick = () => applyProfile(target, target.base);
+  return b;
+}
+
 // The bar is updated, never rebuilt: .profile carries the page's entrance
 // animation, so replacing the node replays it and the box appears to reload.
 function syncBar(target) {
   const wrap = document.querySelector(".profile");
   if (!wrap) return;
   const ids = target.profiles.map(p => p.id);
-  const known = ids.indexOf(target.profile);
-  wrap.querySelector(".profile-label").textContent = profileName(target, known);
-  wrap.querySelector(".profile-blurb").textContent = profileBlurb(target, known);
+  const known = ids.indexOf(target.base);
+  const tuned = (target.overrides || []).length > 0;
+  wrap.querySelector(".profile-label").textContent = profileName(target);
+  wrap.querySelector(".profile-blurb").textContent = profileBlurb(target);
+  wrap.querySelector(".profile-tuned").textContent = tunedNote(target);
   const slider = wrap.querySelector(".profile-slider");
-  slider.value = known === -1 ? 1 : known;
-  slider.classList.toggle("custom", known === -1);
+  slider.value = known === -1 ? 0 : known;
+  slider.classList.toggle("custom", tuned);
   wrap.querySelectorAll(".tick").forEach((b, i) => {
     b.classList.toggle("on", i === known);
   });
+  // Both buttons are rebuilt rather than diffed: they carry transitions only,
+  // so unlike .profile itself there is no entrance animation to replay.
   const head = wrap.querySelector(".profile-head");
-  const existing = head.querySelector(".revert");
-  if (UNDO[target.id] && !existing) head.appendChild(revertButton(target));
-  else if (!UNDO[target.id] && existing) existing.remove();
+  head.querySelectorAll(".reset, .revert").forEach(b => b.remove());
+  if (tuned) head.appendChild(resetButton(target));
+  if (UNDO[target.id]) head.appendChild(revertButton(target));
 }
 
 function profileBar(target) {
   const wrap = el("div", "profile");
   const ids = target.profiles.map(p => p.id);
-  const known = ids.indexOf(target.profile);
+  const known = ids.indexOf(target.base);
+  const tuned = (target.overrides || []).length > 0;
 
   const head = el("div", "profile-head");
-  head.appendChild(el("span", "profile-label", profileName(target, known)));
+  head.appendChild(el("span", "profile-label", profileName(target)));
+  if (tuned) head.appendChild(resetButton(target));
   if (UNDO[target.id]) head.appendChild(revertButton(target));
   wrap.appendChild(head);
 
@@ -1233,9 +1332,9 @@ function profileBar(target) {
   slider.min = 0;
   slider.max = ids.length - 1;
   slider.step = 1;
-  slider.value = known === -1 ? 1 : known;
+  slider.value = known === -1 ? 0 : known;
   slider.setAttribute("aria-label", "Effort profile");
-  if (known === -1) slider.classList.add("custom");
+  if (tuned) slider.classList.add("custom");
   // change, not input: dragging across four stops would otherwise apply four
   // profiles on the way past.
   slider.onchange = () => applyProfile(target, ids[Number(slider.value)]);
@@ -1254,7 +1353,8 @@ function profileBar(target) {
   track.appendChild(ticks);
   wrap.appendChild(track);
 
-  wrap.appendChild(el("p", "profile-blurb", profileBlurb(target, known)));
+  wrap.appendChild(el("p", "profile-blurb", profileBlurb(target)));
+  wrap.appendChild(el("p", "profile-tuned", tunedNote(target)));
 
   const scale = el("div", "profile-scale");
   scale.appendChild(el("span", null, "token-efficient / quick"));
@@ -1269,6 +1369,8 @@ function absorb(id, res) {
   t.verify = res.verify;
   t.sync = res.sync;
   if (res.profile !== undefined) t.profile = res.profile;
+  if (res.base !== undefined) t.base = res.base;
+  if (res.overrides !== undefined) t.overrides = res.overrides;
 }
 
 function applyProfile(target, id) {
@@ -1452,6 +1554,7 @@ function render() {
     row.appendChild(ctl);
     section.appendChild(row);
   });
+  patchValues(target);   // badges the rows this pass just built
   requestAnimationFrame(placeLine);
 }
 
@@ -1598,15 +1701,18 @@ body::after {
            border: 1px solid var(--line); border-radius: var(--radius);
            background: var(--panel);
            animation: rise .45s .14s cubic-bezier(.2,.7,.3,1) both; }
-.profile-head { display: flex; align-items: center; justify-content: space-between;
-                gap: 1rem; margin-bottom: .7rem; }
-.profile-label { font: 600 1rem/1 var(--sans); letter-spacing: -.01em; }
-.revert { cursor: pointer; background: none; color: var(--ink-dim);
+.profile-head { display: flex; align-items: center; justify-content: flex-end;
+                gap: .6rem; margin-bottom: .7rem; }
+.profile-label { font: 600 1rem/1 var(--sans); letter-spacing: -.01em;
+                 margin-right: auto; }
+.revert, .reset { cursor: pointer; background: none; color: var(--ink-dim);
           border: 1px solid var(--line-bright); border-radius: var(--radius);
           padding: .3rem .7rem; font: 500 .68rem/1 var(--mono);
           letter-spacing: .1em; text-transform: uppercase;
           transition: color .18s ease, border-color .18s ease; }
-.revert:hover { color: var(--accent); border-color: var(--accent); }
+.revert:hover, .reset:hover { color: var(--accent); border-color: var(--accent); }
+/* Reset persists while a setting is tuned; Revert is only the last apply. */
+.reset { color: var(--accent); border-color: var(--accent); }
 
 /* Room for half of the outermost labels, which hang past the track's ends. */
 .profile-track { position: relative; padding: 0 2.6rem; }
@@ -1641,6 +1747,11 @@ body::after {
 .tick { padding-right: .1em; }
 .profile-blurb { margin: .7rem 0 0; color: var(--ink-dim); font-size: .87rem;
                  max-width: 62ch; }
+.profile-tuned { margin: .45rem 0 0; color: var(--accent);
+                 font: .72rem/1.4 var(--mono); letter-spacing: .03em;
+                 max-width: 62ch; }
+/* No JS branch for the untuned case: an empty note simply is not there. */
+.profile-tuned:empty { display: none; }
 .profile-scale { display: flex; justify-content: space-between;
                  margin-top: .5rem; color: var(--ink-faint);
                  font: .66rem/1 var(--mono); letter-spacing: .08em;
@@ -1666,6 +1777,9 @@ h2::after { content: ""; flex: 1; height: 1px;
                width: 2px; background: var(--accent); transform: scaleY(0);
                transition: transform .2s ease; }
 .row:hover::before { transform: scaleY(.5); }
+/* Before .saved and .tuned deliberately: equal specificity, so a tuned row
+   must still be able to flash when it is written. */
+.row.off-base::before { transform: scaleY(1); opacity: .45; }
 .row.saved::before { transform: scaleY(1); }
 .row.saved { background: var(--accent-soft); }
 .row.locked { opacity: .55; }
@@ -1678,10 +1792,15 @@ h2::after { content: ""; flex: 1; height: 1px;
 .title { font-weight: 600; letter-spacing: -.005em; }
 .sub { color: var(--ink-dim); font-size: .845rem; margin-top: .12rem; }
 .ctl { flex: 0 0 auto; display: flex; justify-content: flex-end;
-       min-width: 8.5rem; }
+       gap: .5rem; min-width: 8.5rem; }
 .ctl .val { font-family: var(--mono); font-size: .8rem; color: var(--ink-dim);
             border: 1px dashed var(--line-bright); border-radius: var(--radius);
             padding: .25rem .55rem; }
+/* What the profile would set, next to what it is set to now. */
+.basetag { align-self: center; white-space: nowrap; color: var(--accent);
+           font: .68rem/1 var(--mono); background: var(--accent-soft);
+           border: 1px dashed var(--accent); border-radius: var(--radius);
+           padding: .24rem .48rem; }
 
 select, input[type=number], input[type=text], textarea {
   font: inherit; color: var(--ink); background: var(--bg);
@@ -1892,9 +2011,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_json({"error": str(exc)}, 400)
             return
         values = current_values(directory, is_codex)
+        state = derive_state(values, is_codex)
         body = {"wrote": wrote,
                 "values": values,
-                "profile": derive_profile(values, is_codex),
+                "profile": (state["base"] if not state["overrides"]
+                            else "custom"),
+                "base": state["base"],
+                "overrides": state["overrides"],
                 "sync": sync_status(directory),
                 "verify": outcome.get("verify") or run_verify(directory)}
         body.update(dict((k, v) for k, v in outcome.items()

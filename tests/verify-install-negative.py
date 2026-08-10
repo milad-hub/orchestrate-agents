@@ -30,8 +30,11 @@ VERIFIER = os.path.join(ROOT, "templates", "orchestrator-spec",
 #   expected = substring the verifier must report
 #   expected = None -> the prompt-body hash must NOT fire (other guards may)
 CLAUDE_CASES = [
-    ("worker model disagrees between json and frontmatter",
-     "orchestration.json", '"model": "sonnet"', '"model": "haiku"',
+    # Mutates the first "model" in the file, which is the manager's. The
+    # invariant is that a json/frontmatter disagreement is caught at all --
+    # which role carries it is incidental.
+    ("manager model disagrees between json and frontmatter",
+     "orchestration.json", '"model": "sonnet"', '"model": "opus"',
      "model disagrees"),
     ("read-only researcher granted Write",
      "agents/codebase-researcher.md", "tools: Read,", "tools: Write, Read,",
@@ -58,9 +61,9 @@ CLAUDE_CASES = [
      "agents/codebase-researcher.md", "tools: Read, Grep",
      "tools: Read, Grep, WebSearch", None),
     ("changing effort: does not trip the hash",
-     "agents/result-judge.md", "effort: high", "effort: medium", None),
+     "agents/result-judge.md", "effort: medium", "effort: high", None),
     ("changing model: does not trip the hash",
-     "agents/result-judge.md", "model: sonnet", "model: opus", None),
+     "agents/result-judge.md", "model: haiku", "model: opus", None),
     # The manager is the only role that derives a profile, because it is the
     # only one that resolves knowledge; losing the block leaves applicability
     # matching with nothing to match against. Claude only: the Codex manager is
@@ -81,7 +84,7 @@ CODEX_CASES = [
      "agents/codebase-researcher.toml", 'sandbox_mode = "read-only"',
      'sandbox_mode = "workspace-write"', "sandbox_mode"),
     ("judge effort disagrees between toml and json",
-     "agents/result-judge.toml", 'model_reasoning_effort = "high"',
+     "agents/result-judge.toml", 'model_reasoning_effort = "medium"',
      'model_reasoning_effort = "low"', "reasoning effort disagrees"),
     ("worker loses its instruction hierarchy block",
      "agents/implementation-worker.toml", "## Instruction hierarchy (mandatory)",
@@ -136,7 +139,7 @@ SHARED_CASES = [
     # would not fail anything at run time -- it would just quietly inject the
     # whole tree into every packet.
     ("knowledge document budget outside its range",
-     "orchestration.json", '"maximumDocuments": 12',
+     "orchestration.json", '"maximumDocuments": 4',
      '"maximumDocuments": 0', "knowledge.maximumDocuments"),
     ("knowledge ranking policy is not a policy name",
      "orchestration.json", '"rankingPolicy": "applicability-precedence"',

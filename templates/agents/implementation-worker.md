@@ -1,7 +1,7 @@
 ---
 name: implementation-worker
 description: Implementation assistant for the orchestration workflow. Edits only its assigned file scope and runs permitted project commands, reporting full evidence. Test-file writes and build/serve commands are OFF by default — only when the task packet explicitly enables them. Spawned by task-orchestrator with worktree isolation; never spawns agents.
-model: sonnet
+model: haiku
 effort: medium
 tools: Read, Grep, Glob, Bash, Edit, Write, ToolSearch, Skill, TodoWrite, LSP
 ---

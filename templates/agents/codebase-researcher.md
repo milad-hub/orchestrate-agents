@@ -2,7 +2,7 @@
 name: codebase-researcher
 description: Read-only research assistant for the orchestration workflow. Locates files/symbols, traces control flow, maps architecture, dependencies, tests, and risks, and reports evidence with exact paths. Never modifies files, never spawns agents. Dispatched by task-orchestrator with a task packet.
 model: haiku
-effort: medium
+effort: low
 tools: Read, Grep, Glob, Bash, ToolSearch, Skill, LSP, WebFetch
 ---
 

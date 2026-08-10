@@ -4,11 +4,11 @@
 
 | Role | Agent | Model | Effort | Writes | Spawns |
 |---|---|---|---|---|---|
-| Manager | task-orchestrator | opus | high | source + tests | yes (only agent that may) |
-| Researcher | codebase-researcher | haiku | medium | none | no |
-| Worker | implementation-worker | sonnet | medium | assigned source + tests | no |
-| Validator | test-validator | haiku | medium | tests/fixtures/snapshots only | no |
-| Judge | result-judge | sonnet | high | none | no |
+| Manager | task-orchestrator | sonnet | medium | source + tests | yes (only agent that may) |
+| Researcher | codebase-researcher | haiku | low | none | no |
+| Worker | implementation-worker | haiku | medium | assigned source + tests | no |
+| Validator | test-validator | haiku | low | tests/fixtures/snapshots only | no |
+| Judge | result-judge | haiku | medium | none | no |
 
 ## Flow
 

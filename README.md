@@ -144,17 +144,29 @@ toggle, number, dropdown or list box.
 
 At the top of each tab is one dial from **Swift** to **Exhaustive**:
 
-| | Swift | Balanced *(ships)* | Thorough | Exhaustive |
+| | Swift *(ships)* | Balanced | Thorough | Exhaustive |
 |---|---|---|---|---|
-| Researcher | never | auto | auto | always |
-| Judge | never | auto | always | always |
-| Validation | never | auto | always | always |
-| Parallel workers | 1 | 4 | 4 | 6 |
-| Correction cycles | 0 | 2 | 3 | 5 |
+| Researcher | never | never | always | always |
+| Judge | never | never | always | always |
+| Validation | never | never | always | always |
+| Parallel workers | 1 | 3 | 4 | 6 |
+| Correction cycles | 0 | 1 | 3 | 5 |
+| Agent retries | 0 | 0 | 1 | 1 |
+| Delegate only when useful | yes | yes | yes | no |
 | Deadlines | ×0.6 | ×1 | ×1.5 | ×2 |
 | Knowledge budget | 4 docs | 12 | 20 | 30 |
+| Manager | sonnet | opus | opus | opus |
+| Worker | haiku | haiku | sonnet | opus |
 
-Plus a model and effort per role (effort only on Codex). Picking a stop applies
+The two halves of the dial do different jobs. **Swift and Balanced are the same
+shape**: no researcher, judge or validation delegate, so the manager researches,
+plans, hands work to the workers and checks the result itself — `never` does not
+skip that work, it moves it into the manager. They differ in how strong the
+manager is and how many workers it may run at once. **Thorough and Exhaustive
+turn the whole pipeline on** and differ by model strength and effort.
+
+Plus a model and effort per role — effort on both platforms, models on Claude
+only, because a Codex subagent inherits the session model. Picking a stop applies
 every one of those settings at once, re-runs the verifier, and **puts them all
 back if it fails** — instant apply is only safe with an automatic undo. There is
 also a **Revert** button for the rest of the session.
@@ -189,8 +201,15 @@ Three things worth knowing:
   are unchanged after applying all four. Of the knowledge settings a profile
   writes only the budget — never `knowledge.enabled`, the ranking policy, or
   `allowProposals`, which is a write rather than a dial.
-- **The active profile is derived, not stored.** Change one setting afterwards
-  and the dial reads **Custom** — a stored label would go stale and lie.
+- **The active profile is derived, not stored.** A stored label would go stale
+  and lie, so the dial recomputes it from what is actually configured.
+- **A profile is a starting point, not a cage.** Tune anything on top of one —
+  three workers on sonnet under Swift, or the researcher switched on — and the
+  dial keeps naming where those settings came from: **Swift + 2 overrides**,
+  with the tuned rows badged with the value the profile would set and a
+  **Reset to Swift** button that writes them back. The base is the profile
+  fewest settings away from what you have, so it never stops naming one; ties
+  go to the cheaper stop.
 - **No profile ever asks you to re-sync.** Profiles write models, effort,
   deadlines and policy; tool allowlists and MCP routing are
   `/orchestrate-sync`'s business and no profile touches them. An earlier
@@ -301,9 +320,9 @@ install — run `/orchestrate-sync`, which flips the flag in
 two can't disagree. For scripted installs, `ORCH_ALLOW_TEST_WRITES=y`
 and `ORCH_ALLOW_BUILD_SERVE=y` still set them up front.
 
-The installer does **not** ask about models or effort either. Those ship as
-working defaults — manager opus/high, researcher haiku/medium, worker
-sonnet/medium, validator haiku/medium, judge sonnet/high — and
+The installer does **not** ask about models or effort either. Those ship as the
+Swift profile — a sonnet manager at medium effort, and every delegate on haiku
+(researcher low, worker medium, validator low, judge medium) — and
 `/orchestrate-sync` owns them from there. It *verifies* them on every
 run (the shipped `orchestrator-spec/verify-install.py` checks that the
 agent frontmatter, `orchestration.json` and the README table all agree)

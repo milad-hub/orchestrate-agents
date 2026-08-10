@@ -1,48 +1,48 @@
 {
   "schemaVersion": 4,
   "orchestrator": {
-    "model": "opus",
-    "desiredEffort": "high"
+    "model": "sonnet",
+    "desiredEffort": "medium"
   },
   "researcher": {
     "model": "haiku",
-    "desiredEffort": "medium"
+    "desiredEffort": "low"
   },
   "worker": {
-    "model": "sonnet",
+    "model": "haiku",
     "desiredEffort": "medium",
     "worktreeIsolation": true,
     "allowTestWrites": {{ALLOW_WORKER_TEST_WRITES}}
   },
   "validator": {
     "model": "haiku",
-    "desiredEffort": "medium",
+    "desiredEffort": "low",
     "allowTestWrites": {{ALLOW_VALIDATOR_TEST_WRITES}},
     "allowProductionWrites": false,
     "allowBuildCommands": {{ALLOW_VALIDATOR_BUILD_COMMANDS}},
     "allowServeCommands": {{ALLOW_VALIDATOR_SERVE_COMMANDS}}
   },
   "judge": {
-    "model": "sonnet",
-    "desiredEffort": "high"
+    "model": "haiku",
+    "desiredEffort": "medium"
   },
   "workflow": {
-    "maximumParallelWorkers": 4,
-    "maximumCorrectionCycles": 2,
+    "maximumParallelWorkers": 1,
+    "maximumCorrectionCycles": 0,
     "maximumAgentRetries": 0,
     "waitSliceSeconds": 60,
     "agentTimeoutSeconds": {
-      "codebaseResearcher": 180,
-      "implementationWorker": 900,
-      "testValidator": 300,
-      "resultJudge": 180,
-      "correctionWorker": 300
+      "codebaseResearcher": 108,
+      "implementationWorker": 540,
+      "testValidator": 180,
+      "resultJudge": 108,
+      "correctionWorker": 180
     },
     "delegateOnlyWhenUseful": true,
     "requireAcceptanceCriteria": true,
-    "researchPolicy": "auto",
-    "judgePolicy": "auto",
-    "validationPolicy": "auto",
+    "researchPolicy": "never",
+    "judgePolicy": "never",
+    "validationPolicy": "never",
     "requireManagerReview": true,
     "requireFinalDiffReview": true,
     "avoidOverlappingEdits": true
@@ -56,8 +56,8 @@
   },
   "knowledge": {
     "enabled": true,
-    "maximumDocuments": 12,
-    "maximumCharacters": 24000,
+    "maximumDocuments": 4,
+    "maximumCharacters": 8000,
     "rankingPolicy": "applicability-precedence",
     "allowProposals": false
   },

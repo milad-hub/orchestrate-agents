@@ -371,11 +371,11 @@ POLICY_FROM_BOOL = {
 V1_WORKFLOW_DEFAULTS = {
     "maximumAgentRetries": 0,
     "waitSliceSeconds": 60,
-    "agentTimeoutSeconds": {"codebaseResearcher": 180,
-                            "implementationWorker": 900,
-                            "testValidator": 300,
-                            "resultJudge": 180,
-                            "correctionWorker": 300},
+    "agentTimeoutSeconds": {"codebaseResearcher": 108,
+                            "implementationWorker": 540,
+                            "testValidator": 180,
+                            "resultJudge": 108,
+                            "correctionWorker": 180},
 }
 # v1 carried two descriptive blocks that nothing reads any more -- every rule
 # in them now lives in a prompt. Dropped on migration so the file describes
@@ -386,8 +386,8 @@ V1_DEAD_BLOCKS = ("instructionGovernance", "capabilityRouting")
 # layer is on, but every value is the shipped default and proposals are off.
 V3_KNOWLEDGE_DEFAULTS = {
     "enabled": True,
-    "maximumDocuments": 12,
-    "maximumCharacters": 24000,
+    "maximumDocuments": 4,
+    "maximumCharacters": 8000,
     "rankingPolicy": "applicability-precedence",
     "allowProposals": False,
 }

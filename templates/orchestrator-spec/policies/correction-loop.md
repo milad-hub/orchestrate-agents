@@ -15,9 +15,11 @@ Trigger: manager review or judge verdict surfaces a BLOCKER or HIGH issue.
 10. Manager re-reviews (diff + evidence).
 11. Re-submit to the judge.
 12. Steps 1–11 = one correction cycle.
-13. Hard stop after **2** judge correction cycles.
+13. Hard stop after **`workflow.maximumCorrectionCycles`** judge
+    correction cycles. Profiles set it from 0 (Swift) to 5 (Exhaustive);
+    at 0 the manager's compliance gate is the only pass.
 14. Never silently waive a mandatory violation — a rule violation that
     can't be fixed within budget is reported, not buried.
-15. If rejection remains after the second cycle, the manager returns
+15. If rejection remains once the cycles are spent, the manager returns
     status INCOMPLETE with: what was achieved, outstanding findings,
     judge's final verdict, and recommended next steps for the user.

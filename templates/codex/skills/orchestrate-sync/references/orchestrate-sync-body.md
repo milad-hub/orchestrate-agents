@@ -113,10 +113,10 @@ content that hasn't drifted.
 
   | Role | Effort | Rationale |
   |---|---|---|
-  | codebase-researcher | medium | reads and reports; does not author code |
+  | codebase-researcher | low | reads and reports; does not author code |
   | implementation-worker | medium | authors production code -- a weak setting here is paid back in correction cycles |
-  | test-validator | medium | runs commands and classifies output |
-  | result-judge | high | independent review of both the work and the manager |
+  | test-validator | low | runs commands and classifies output |
+  | result-judge | medium | independent review of both the work and the manager |
 
 - Test-file writes and build/serve commands ship OFF and the installer no
   longer asks. Change them **only when the user asks**, and change every

@@ -47,20 +47,20 @@ function Test-Json {
         $d = Get-Content -Raw $File | ConvertFrom-Json
         if ($d.capabilities.explicitDeny.Count -ne 0) { throw "deny list should ship empty" }
         if ($d.workflow.waitSliceSeconds -ne 60) { throw "waitSliceSeconds != 60" }
-        if ($d.workflow.agentTimeoutSeconds.codebaseResearcher -ne 180) { throw "researcher timeout != 180" }
-        if ($d.workflow.agentTimeoutSeconds.implementationWorker -ne 900) { throw "worker timeout != 900" }
-        if ($d.workflow.agentTimeoutSeconds.testValidator -ne 300) { throw "validator timeout != 300" }
-        if ($d.workflow.agentTimeoutSeconds.resultJudge -ne 180) { throw "judge timeout != 180" }
-        if ($d.workflow.agentTimeoutSeconds.correctionWorker -ne 300) { throw "correction timeout != 300" }
-        if ($d.workflow.judgePolicy -ne "auto") { throw "judgePolicy should ship as auto" }
+        if ($d.workflow.agentTimeoutSeconds.codebaseResearcher -ne 108) { throw "researcher timeout != 108" }
+        if ($d.workflow.agentTimeoutSeconds.implementationWorker -ne 540) { throw "worker timeout != 540" }
+        if ($d.workflow.agentTimeoutSeconds.testValidator -ne 180) { throw "validator timeout != 180" }
+        if ($d.workflow.agentTimeoutSeconds.resultJudge -ne 108) { throw "judge timeout != 108" }
+        if ($d.workflow.agentTimeoutSeconds.correctionWorker -ne 180) { throw "correction timeout != 180" }
+        if ($d.workflow.judgePolicy -ne "never") { throw "judgePolicy should ship as never" }
         if ($d.schemaVersion -ne 4) { throw "should ship at schemaVersion 4" }
         if ($d.knowledge.enabled -ne $true) { throw "knowledge layer should ship on" }
         if ($d.knowledge.allowProposals -ne $false) { throw "proposals should ship off" }
         if ($d.knowledge.rankingPolicy -ne "applicability-precedence") { throw "unexpected ranking policy" }
-        if ($d.knowledge.maximumDocuments -ne 12) { throw "document budget != 12" }
-        if ($d.knowledge.maximumCharacters -ne 24000) { throw "character budget != 24000" }
-        if ($d.workflow.validationPolicy -ne "auto") { throw "validationPolicy should ship as auto" }
-        if ($d.workflow.researchPolicy -ne "auto") { throw "researchPolicy should ship as auto" }
+        if ($d.knowledge.maximumDocuments -ne 4) { throw "document budget != 4" }
+        if ($d.knowledge.maximumCharacters -ne 8000) { throw "character budget != 8000" }
+        if ($d.workflow.validationPolicy -ne "never") { throw "validationPolicy should ship as never" }
+        if ($d.workflow.researchPolicy -ne "never") { throw "researchPolicy should ship as never" }
         foreach ($gone in @("requireIndependentJudge", "requireValidation")) {
             if ($d.workflow.PSObject.Properties.Name -contains $gone) {
                 throw "$gone still shipped alongside the policy that replaced it"
@@ -106,10 +106,10 @@ function Test-WorkerModel {
     # correction cycles, so pin the rendered default.
     param([string]$File, [string]$Label)
     $line = (Get-Content $File | Where-Object { $_ -like "model:*" } | Select-Object -First 1)
-    if ($line -match "sonnet") {
-        Test-Pass "$Label`: worker renders model: sonnet (default)"
+    if ($line -match "haiku") {
+        Test-Pass "$Label`: worker renders model: haiku (default)"
     } else {
-        Test-Fail "$Label`: worker model is not sonnet: $line"
+        Test-Fail "$Label`: worker model is not haiku: $line"
     }
 }
 

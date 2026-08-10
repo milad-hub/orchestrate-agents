@@ -56,10 +56,10 @@ asking:
 | Role | Reasoning effort | Model | Write src | Write tests | Sandbox | Spawn | Worktree | MCP |
 |---|---|---|---|---|---|---|---|---|
 | task-orchestrator | n/a (top-level session) | session default | yes | yes | n/a | **yes** | integrates | all (mutations approval-gated) |
-| codebase-researcher | medium | session default unless overridden | no | no | read-only (native) | no | n/a | empty by default, `/orchestrate-sync` adds |
+| codebase-researcher | low | session default unless overridden | no | no | read-only (native) | no | n/a | empty by default, `/orchestrate-sync` adds |
 | implementation-worker | medium | session default unless overridden | assigned scope | default off | workspace-write | no | **automatic** (native) | empty by default |
-| test-validator | medium | session default unless overridden | **no** | default off | workspace-write | no | shared unless runtime isolates | empty by default |
-| result-judge | high | session default unless overridden | no | no | read-only (native) | no | n/a | empty by default |
+| test-validator | low | session default unless overridden | **no** | default off | workspace-write | no | shared unless runtime isolates | empty by default |
+| result-judge | medium | session default unless overridden | no | no | read-only (native) | no | n/a | empty by default |
 
 "Session default unless overridden": each `.toml` ships with its `model`
 line commented out, so the subagent inherits whatever model your Codex
@@ -162,8 +162,8 @@ themselves, and nothing walks it.
 | Setting | Ships as | What it does |
 |---|---|---|
 | `knowledge.enabled` | `true` | Off means agents work from their prompts alone |
-| `knowledge.maximumDocuments` | `12` | How many documents may reach one run |
-| `knowledge.maximumCharacters` | `24000` | The other half of the budget. The shipped documents total well under it |
+| `knowledge.maximumDocuments` | `4` | How many documents may reach one run |
+| `knowledge.maximumCharacters` | `8000` | The other half of the budget. The shipped documents total well under it |
 | `knowledge.rankingPolicy` | `applicability-precedence` | Which documents win when the budget cannot take them all |
 | `knowledge.allowProposals` | `false` | Whether an agent may write a proposed rule to `.orchestrate/proposals/`. Proposals are never merged automatically |
 
@@ -303,13 +303,14 @@ not write them.
 ## 11. Correction loop
 
 BLOCKER/HIGH finding → narrow correction packet → worker subagent →
-re-run affected tests/checks → manager re-review → re-judge. Max 2 judge
-cycles; still rejected ⇒ status INCOMPLETE with outstanding findings.
+re-run affected tests/checks → manager re-review → re-judge. Max
+`maximumCorrectionCycles` judge cycles (ships as 0); still rejected ⇒
+status INCOMPLETE with outstanding findings.
 Mandatory violations are never silently waived.
 
 Subagents run under per-role deadlines (`workflow.agentTimeoutSeconds`:
-researcher 180s, worker 900s, validator 300s, judge 180s, correction
-worker 300s). The manager waits with one blocking `wait_agent` per
+researcher 108s, worker 540s, validator 180s, judge 108s, correction
+worker 180s). The manager waits with one blocking `wait_agent` per
 subagent, set to that role's remaining deadline, rather than polling;
 `waitSliceSeconds` (default 60) bounds a wait only when several agents
 are in flight and their waits must interleave. A subagent that exceeds
@@ -388,7 +389,7 @@ then ask your session to regenerate the runtime files per
 - `[agents]` warning during install → `~/.codex/config.toml` already had
   an `[agents]` section, which the installer never rewrites; verify
   `max_concurrent_threads_per_session` yourself. It must be ≥
-  `workflow.maximumParallelWorkers` in `orchestration.json` (default 4,
+  `workflow.maximumParallelWorkers` in `orchestration.json` (default 1,
   up to 8 from the settings UI) or Codex quietly runs fewer subagents
   than the manager scheduled. `verify-install.py` checks the two against
   each other and names both numbers when they disagree.
