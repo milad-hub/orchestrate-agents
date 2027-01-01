@@ -291,7 +291,7 @@ if [ "${ORCH_NONINTERACTIVE:-0}" != "1" ] && ! $UNINSTALL &&
       fi
       # config-ui.py finds the sibling target itself, so either copy shows
       # both tabs.
-      exec "$PY_BIN" "${EXISTING_DIRS[0]}/orchestrator-spec/config-ui.py"
+      exec "$PY_BIN" -I "${EXISTING_DIRS[0]}/orchestrator-spec/config-ui.py"
       ;;
     2) UNINSTALL=true; VERB="Uninstall" ;;
   esac
@@ -599,7 +599,7 @@ install_spec() {
   if $upgrading; then
     py="$(find_python || true)"
     if [ -z "$py" ] ||
-       ! "$py" "$spec/verify-install.py" --index-knowledge "$1" >/dev/null; then
+       ! "$py" -I "$src/verify-install.py" --index-knowledge "$1" >/dev/null; then
       echo "WARNING: the knowledge index in $spec may not list your own"
       echo "documents. Run verify-install.py --index-knowledge \"$1\" to see why."
     fi
@@ -764,12 +764,12 @@ echo "bundle works without it, just conservatively."
 if [ -n "$PY_BIN" ]; then
   echo ""
   echo "To review or change these settings in a browser, any time:"
-  echo "  $PY_BIN \"$UI_SCRIPT\""
+  echo "  $PY_BIN -I \"$UI_SCRIPT\""
   # Only interactively: the server runs until Ctrl-C, so a scripted install
   # that answered yes would simply never finish.
   if [ "${ORCH_NONINTERACTIVE:-0}" != "1" ] &&
      [ "$(prompt_bool ORCH_OPEN_UI "Open it now" y)" = "true" ]; then
     echo ""
-    exec "$PY_BIN" "$UI_SCRIPT"
+    exec "$PY_BIN" -I "$UI_SCRIPT"
   fi
 fi

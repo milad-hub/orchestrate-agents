@@ -237,7 +237,7 @@ if (-not $NonInteractive -and -not $Uninstall -and $ExistingDirs.Count -gt 0) {
         }
         # config-ui.py finds the sibling target itself, so either copy shows
         # both tabs.
-        & $pyBin (Join-Path $ExistingDirs[0] "orchestrator-spec\config-ui.py")
+        & $pyBin -I (Join-Path $ExistingDirs[0] "orchestrator-spec\config-ui.py")
         exit $LASTEXITCODE
     } elseif ($menuIdx -eq 2) {
         $Uninstall = $true
@@ -576,7 +576,7 @@ function Install-Spec {
         $py = Find-Python
         $indexed = $false
         if ($py) {
-            & $py (Join-Path $spec "verify-install.py") --index-knowledge $Dir | Out-Null
+            & $py -I (Join-Path $src "verify-install.py") --index-knowledge $Dir | Out-Null
             $indexed = ($LASTEXITCODE -eq 0)
         }
         if (-not $indexed) {
@@ -760,12 +760,12 @@ Write-Host "bundle works without it, just conservatively."
 if ($PyBin) {
     Write-Host ""
     Write-Host "To review or change these settings in a browser, any time:"
-    Write-Host "  $PyBin `"$UiScript`""
+    Write-Host "  $PyBin -I `"$UiScript`""
     # Only interactively: the server runs until Ctrl-C, so a scripted install
     # that answered yes would simply never finish.
     if (-not $NonInteractive -and
         (Get-PromptBool -EnvVar "ORCH_OPEN_UI" -Text "Open it now" -Default "y") -eq "true") {
         Write-Host ""
-        & $PyBin $UiScript
+        & $PyBin -I $UiScript
     }
 }

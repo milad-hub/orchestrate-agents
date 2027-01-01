@@ -962,7 +962,7 @@ def run_verify(root):
     if not os.path.isfile(script):
         return {"ok": None, "output": "verify-install.py is not installed"}
     try:
-        proc = subprocess.run([sys.executable, script, root],
+        proc = subprocess.run([sys.executable, "-I", script, root],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               timeout=120)
     except Exception as exc:  # pragma: no cover - environment dependent

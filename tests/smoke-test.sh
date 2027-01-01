@@ -483,6 +483,7 @@ if run_install claude "$PROJ"; then
   sed "s#^.*  knowledge/rules/security.md\$#${old_hash%% *}  knowledge/rules/security.md#" \
     "$SPEC/knowledge-hashes.txt" > "$SPEC/knowledge-hashes.new"
   mv "$SPEC/knowledge-hashes.new" "$SPEC/knowledge-hashes.txt"
+  echo "raise SystemExit(1)" > "$SPEC/json.py"
   check_upgrade "upgrade"
   rm "$SPEC/knowledge-hashes.txt"
   iconv -f CP1252 -t UTF-8 "$REPO_ROOT/templates/orchestrator-spec/knowledge/rules/security.md" \

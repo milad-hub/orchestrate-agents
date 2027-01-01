@@ -535,6 +535,7 @@ if ((Invoke-Install "claude" $proj) -eq 0) {
     $oldHash = (Get-FileHash -LiteralPath $security -Algorithm SHA256).Hash.ToLowerInvariant()
     $hashes = [System.IO.File]::ReadAllText($hashFile) -replace '(?m)^[0-9a-f]+(  knowledge/rules/security\.md)$', "$oldHash`$1"
     [System.IO.File]::WriteAllText($hashFile, $hashes, $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $spec "json.py"), "raise SystemExit(1)`n", $utf8)
     Test-Upgrade "upgrade"
     Remove-Item -LiteralPath $hashFile
     $garbled = [System.Text.Encoding]::GetEncoding(1252).GetString($utf8.GetBytes($shippedSecurity))
