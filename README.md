@@ -65,7 +65,7 @@ Every change is tested by installing on Windows, macOS and Linux. Those tests ch
    ```
 
 2. Choose the platform, and whether to install for all projects or for one.
-3. Open a new session and run `/orchestrate-sync` once on each platform. It looks at the tools, plugins and MCP servers you have and sets up the agents for them. Without it everything works, but the agents only get the basic tools.
+3. Open a new session and run `/orchestrate-sync` once on each platform. It looks at the tools, plugins and MCP servers you have and sets up the agents for them. Without it everything works, but the Claude Code agents only get the basic tools.
 
 These one-liners run code you have not read. To read it first, clone and run the installer from there:
 
@@ -106,7 +106,7 @@ The installer also writes `README-orchestration.md` beside your install, with th
 - This project collects nothing: no telemetry, no account, no server of its own.
 - The one-line installers download this repository from GitHub. After that, the installer and the settings page do not use the internet. The page is served only on your own computer, and each start gets a new key.
 - The agents run inside Claude Code or Codex. What you ask and the code they read go to Anthropic or OpenAI, as in any other session, and under your account and its terms. More agents means more usage.
-- Files are written to `~/.claude` and `~/.codex`, or to those folders of one project. During a run, the manager may save a short profile of your repository in `.orchestrate/` inside it.
+- Files are written to `~/.claude` and `~/.codex`, or to those folders of one project. For Codex, the number of parallel agents is always set in `~/.codex/config.toml`, unless you already have an `[agents]` part there. During a run, the manager may save a short profile of your repository in `.orchestrate/` inside it.
 
 ## Uninstall
 
