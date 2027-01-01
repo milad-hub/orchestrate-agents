@@ -13,6 +13,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANAGER = ROOT / "templates/agents/task-orchestrator.md"
+CODEX_MANAGER = ROOT / "templates/codex/agents/task-orchestrator.md"
+WORKER = ROOT / "templates/agents/implementation-worker.md"
 VALIDATOR = ROOT / "templates/agents/test-validator.md"
 REPORTING = ROOT / "templates/orchestrator-spec/policies/reporting.md"
 CODEX_UPDATE_SKILL = ROOT / ("templates/codex/skills/orchestrate-sync/"
@@ -55,6 +57,12 @@ def move_triage_after_discovery(text):
 
 
 results = [
+    case("codex manager no longer forbidding history forks is rejected",
+         CODEX_MANAGER, lambda t: t.replace('fork_turns: "none"', "fork_turns", 1),
+         "must be present"),
+    case("claude worker losing its base commit check is rejected",
+         WORKER, lambda t: t.replace("git rev-parse HEAD", "git status", 1),
+         "must be present"),
     case("triage moved below discovery is rejected",
          MANAGER, move_triage_after_discovery, "must precede step"),
     case("prompt dropping a status token is rejected",

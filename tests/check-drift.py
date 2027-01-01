@@ -41,6 +41,10 @@ INVARIANTS = [
     # manager rates. The divergence is deliberate and must stay.
     ("waitSliceSeconds", "templates/agents/task-orchestrator.md", False),
     ("waitSliceSeconds", "templates/codex/agents/task-orchestrator.md", True),
+    ('fork_turns: "none"', "templates/codex/agents/task-orchestrator.md", True),
+    ("does not isolate delegates", "templates/codex/agents/task-orchestrator.md", True),
+    ("BASE: <commit>", "templates/agents/task-orchestrator.md", True),
+    ("git rev-parse HEAD", "templates/agents/implementation-worker.md", True),
 ]
 
 # Triage must come before discovery on both platforms, or every trivial run

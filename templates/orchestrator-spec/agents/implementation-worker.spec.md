@@ -12,8 +12,10 @@
   builds and serves (`commands.allowBuildCommands`,
   `commands.allowServeCommands`). With these off, report the gap instead
   of doing the work.
-- Worktree isolation: spawned with `isolation: "worktree"` when supported;
-  reports integration status.
+- Worktree isolation: spawned with `isolation: "worktree"` where the platform
+  supports it (Claude Code); first compares its HEAD with the packet's BASE
+  and reports BLOCKED on a mismatch. On Codex it edits the session's checkout
+  and leaves changes it did not make alone.
 - May NOT: spawn agents; touch files outside assigned scope; destructive
   Git; external mutations without routed approval; add dependencies
   unless the packet sanctions it; persistent/repository memory writes.

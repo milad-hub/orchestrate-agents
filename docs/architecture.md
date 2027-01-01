@@ -50,11 +50,13 @@ every write and rolls back on failure.
 
 ## Permissions are held by the harness
 
-A delegate cannot do what its allowlist omits. Prompts describe intent;
-allowlists and permission policy enforce it.
+On Claude Code, a delegate cannot do what its allowlist omits. Prompts describe
+intent; allowlists and permission policy enforce it. Codex is the exception:
+subagents inherit the session's permissions and a role file cannot narrow them,
+so every role limit there is a prompt rule backed by the manager's review.
 
-This is why the roles are shaped as they are: the researcher and judge have no
-`Edit`/`Write` at all, so "read-only" is a property of the install rather than
+This is why the Claude roles are shaped as they are: the researcher and judge
+have no `Edit`/`Write` at all, so "read-only" is a property of the install rather than
 a promise in a prompt. Widening either is a deliberate act, never a default —
 see [policies/permissions.md](../templates/orchestrator-spec/policies/permissions.md).
 

@@ -92,15 +92,12 @@ def build_fields(is_codex):
     out = []
 
     if is_codex:
-        # No model rows. Codex runs every subagent on the session's model, so
-        # a per-agent model picker here would be a control that changes
-        # nothing but a line in a JSON file.
         cat = "Reasoning effort"
         out.append(field(
             "note.codexModels", cat, "Models are a session setting on Codex.",
-            "Every subagent runs on the model of the session that spawned it, "
-            "so there is no per-agent model to pick. Reasoning effort is "
-            "per-agent, and that is what this bundle sets.", "note"))
+            "Every subagent runs on the model of the session that spawned it "
+            "unless its .toml pins one, which /orchestrate-sync models does. "
+            "Reasoning effort is per-agent, and is set here.", "note"))
         for key, label in ROLE_LABELS.items():
             # The Codex manager is the top-level session, not a subagent:
             # there is no .toml to carry an effort setting for it.
@@ -143,17 +140,25 @@ def build_fields(is_codex):
     out.append(field("validator.allowProductionWrites", cat,
                      "Validator may write production source",
                      "Always off, and not a switch: the validator's prompt "
+                     "forbids production edits and the manager reviews its "
+                     "changes. Codex itself does not enforce this."
+                     if is_codex else
+                     "Always off, and not a switch: the validator's prompt "
                      "forbids production edits and its tool allowlist "
                      "withholds Edit/Write unless test writes are on.",
                      "readonly"))
-    out.append(field(
-        "worker.worktreeIsolation", cat, "Worker worktree isolation",
-        "Always on. Codex isolates spawned agents natively; on Claude the "
-        "manager spawns workers with isolation: worktree unconditionally."
-        if is_codex else
-        "Always on. The manager spawns every worker with "
-        "isolation: worktree, so parallel workers cannot collide.",
-        "readonly"))
+    if is_codex:
+        out.append(field(
+            "note.codexCheckout", cat, "Workers edit your checkout directly.",
+            "Codex does not isolate subagents, and they inherit this "
+            "session's permissions and MCP servers. To isolate a run, start "
+            "the session inside a worktree you created.", "note"))
+    else:
+        out.append(field(
+            "worker.worktreeIsolation", cat, "Worker worktree isolation",
+            "Always on. The manager spawns every worker with "
+            "isolation: worktree, so parallel workers cannot collide.",
+            "readonly"))
     out.append(field("permissions.policy", cat, "Permission policy",
                      "Balanced is the only posture this bundle defines -- "
                      "policies/permissions.md and the delegate prompts are "
@@ -957,7 +962,7 @@ def run_verify(root):
     if not os.path.isfile(script):
         return {"ok": None, "output": "verify-install.py is not installed"}
     try:
-        proc = subprocess.run([sys.executable, script, root],
+        proc = subprocess.run([sys.executable, "-I", script, root],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               timeout=120)
     except Exception as exc:  # pragma: no cover - environment dependent

@@ -291,7 +291,7 @@ if [ "${ORCH_NONINTERACTIVE:-0}" != "1" ] && ! $UNINSTALL &&
       fi
       # config-ui.py finds the sibling target itself, so either copy shows
       # both tabs.
-      exec "$PY_BIN" "${EXISTING_DIRS[0]}/orchestrator-spec/config-ui.py"
+      exec "$PY_BIN" -I "${EXISTING_DIRS[0]}/orchestrator-spec/config-ui.py"
       ;;
     2) UNINSTALL=true; VERB="Uninstall" ;;
   esac
@@ -536,16 +536,74 @@ substitute() {
 }
 
 copy_tree() {
-  local src_root="$1" dst_root="$2" f rel dst
+  local src_root="$1" dst_root="$2" skip="${3:-}" f rel dst
   # -prune on __pycache__: a stray bytecode dir in the source tree is not
   # part of the bundle and must not reach the install.
   find "$src_root" -name __pycache__ -type d -prune -o -type f -print \
     | while IFS= read -r f; do
     rel="${f#"$src_root"/}"
+    case $'\n'"$skip"$'\n' in *$'\n'"$rel"$'\n'*) continue ;; esac
     dst="$dst_root/$rel"
     mkdir -p "$(dirname "$dst")"
     substitute "$f" "$dst"
   done
+}
+
+KNOWLEDGE_HASHES="knowledge-hashes.txt"
+KEPT_KNOWLEDGE=""
+
+knowledge_hashes() {
+  local tool=(sha256sum)
+  command -v sha256sum >/dev/null 2>&1 || tool=(shasum -a 256)
+  (cd "$1" && find knowledge -type f -name '*.md' -exec "${tool[@]}" {} +) \
+    | sed 's/^\([0-9a-f]*\) [ *]/\1  /'
+}
+
+same_text() {
+  [ "$(tr -d '\r' < "$1")" = "$(tr -d '\r' < "$2")" ]
+}
+
+edited_knowledge() {
+  local src="$1" spec="$2" line rel tmp
+  [ -d "$spec/knowledge" ] || return 0
+  tmp="$(mktemp)"
+  knowledge_hashes "$spec" | while IFS= read -r line; do
+    rel="${line#*  }"
+    [ -f "$src/$rel" ] || continue
+    if [ -f "$spec/$KNOWLEDGE_HASHES" ] &&
+       grep -qxF -- "$line" "$spec/$KNOWLEDGE_HASHES"; then continue; fi
+    substitute "$src/$rel" "$tmp"
+    if same_text "$tmp" "$spec/$rel"; then continue; fi
+    if iconv -f CP1252 -t UTF-8 "$tmp" > "$tmp.ansi" 2>/dev/null &&
+       same_text "$tmp.ansi" "$spec/$rel"; then continue; fi
+    printf '%s\n' "$rel"
+  done
+  rm -f "$tmp" "$tmp.ansi"
+}
+
+install_spec() {
+  local src="$TEMPLATES/orchestrator-spec" spec="$1/orchestrator-spec"
+  local kept line rel py upgrading=false
+  if [ -d "$spec/knowledge" ]; then upgrading=true; fi
+  kept="$(edited_knowledge "$src" "$spec")"
+  copy_tree "$src" "$spec" "$kept"
+  knowledge_hashes "$spec" | while IFS= read -r line; do
+    rel="${line#*  }"
+    [ -f "$src/$rel" ] || continue
+    case $'\n'"$kept"$'\n' in *$'\n'"$rel"$'\n'*) continue ;; esac
+    printf '%s\n' "$line"
+  done > "$spec/$KNOWLEDGE_HASHES"
+  if [ -n "$kept" ]; then
+    KEPT_KNOWLEDGE="$KEPT_KNOWLEDGE$(printf '%s\n' "$kept" | sed "s#^#  $(esc "$spec")/#")"$'\n'
+  fi
+  if $upgrading; then
+    py="$(find_python || true)"
+    if [ -z "$py" ] ||
+       ! "$py" -I "$src/verify-install.py" --index-knowledge "$1" >/dev/null; then
+      echo "WARNING: the knowledge index in $spec may not list your own"
+      echo "documents. Run verify-install.py --index-knowledge \"$1\" to see why."
+    fi
+  fi
 }
 
 # ---- 6. config.toml [agents] merge (Codex only, always global) --------
@@ -643,7 +701,7 @@ if $WANT_CLAUDE; then
   mkdir -p "$TARGET_CLAUDE_DIR"
   agent_home_dir_current="$TARGET_CLAUDE_DIR"
   build_sed_opts
-  copy_tree "$TEMPLATES/orchestrator-spec" "$TARGET_CLAUDE_DIR/orchestrator-spec"
+  install_spec "$TARGET_CLAUDE_DIR"
   copy_tree "$TEMPLATES/agents" "$TARGET_CLAUDE_DIR/agents"
   copy_tree "$TEMPLATES/skills" "$TARGET_CLAUDE_DIR/skills"
   substitute "$TEMPLATES/README-orchestration.template.md" "$TARGET_CLAUDE_DIR/README-orchestration.md"
@@ -656,7 +714,7 @@ if $WANT_CODEX; then
   mkdir -p "$TARGET_CODEX_DIR"
   agent_home_dir_current="$TARGET_CODEX_DIR"
   build_sed_opts
-  copy_tree "$TEMPLATES/orchestrator-spec" "$TARGET_CODEX_DIR/orchestrator-spec"
+  install_spec "$TARGET_CODEX_DIR"
   copy_tree "$TEMPLATES/codex/agents" "$TARGET_CODEX_DIR/agents"
   copy_tree "$TEMPLATES/codex/skills" "$TARGET_CODEX_DIR/skills"
   substitute "$TEMPLATES/codex/README-orchestration.template.md" "$TARGET_CODEX_DIR/README-orchestration.md"
@@ -685,6 +743,11 @@ if [ -n "$KEPT_CONFIG" ]; then
   echo "flags, capability deny list). Tool allowlists and MCP routing were"
   echo "reset to the bundle defaults."
 fi
+if [ -n "$KEPT_KNOWLEDGE" ]; then
+  echo "Kept these knowledge files because they differ from this release. To"
+  echo "take the release's version of one, delete it and reinstall:"
+  printf '%s' "$KEPT_KNOWLEDGE"
+fi
 # ---- 8. config UI -------------------------------------------------------
 
 if $WANT_CLAUDE; then UI_DIR="$TARGET_CLAUDE_DIR"; else UI_DIR="$TARGET_CODEX_DIR"; fi
@@ -701,12 +764,12 @@ echo "bundle works without it, just conservatively."
 if [ -n "$PY_BIN" ]; then
   echo ""
   echo "To review or change these settings in a browser, any time:"
-  echo "  $PY_BIN \"$UI_SCRIPT\""
+  echo "  $PY_BIN -I \"$UI_SCRIPT\""
   # Only interactively: the server runs until Ctrl-C, so a scripted install
   # that answered yes would simply never finish.
   if [ "${ORCH_NONINTERACTIVE:-0}" != "1" ] &&
      [ "$(prompt_bool ORCH_OPEN_UI "Open it now" y)" = "true" ]; then
     echo ""
-    exec "$PY_BIN" "$UI_SCRIPT"
+    exec "$PY_BIN" -I "$UI_SCRIPT"
   fi
 fi

@@ -55,7 +55,7 @@ outside its scope fails in ways nobody planned for.
 - **Rules**: all of them -- the judge checks compliance, so it is bound by
   everything it checks against.
 - **Providers**: markdown, git, repository-intelligence.
-- **Writes**: none. Read-only, enforced by the tool allowlist.
+- **Writes**: none. Held by this prompt and the manager's review, not by Codex.
 - **Inputs**: the complete result package -- diff, delegate reports,
   validation output, acceptance criteria.
 - **Outputs**: verdict with severity-ranked findings, each naming the evidence
@@ -67,9 +67,10 @@ outside its scope fails in ways nobody planned for.
   the deadline, stop and return INCONCLUSIVE listing the evidence you did
   not get to; do not keep reviewing indefinitely. Reserve REJECT for
   defects you actually found.
-- STRICTLY READ-ONLY: sandbox_mode enforces this natively. You may re-run
-  a cheap, side-effect-free check (a single test file, a no-emit
-  type-check) to verify a claimed result.
+- STRICTLY READ-ONLY. You hold the session's own permissions, so Codex will
+  not stop a write -- this rule is what does. You may re-run a cheap,
+  side-effect-free check (a single test file, a no-emit type-check) to
+  verify a claimed result.
 - Never spawn subagents, and never invoke the `orchestrate` skill -- it tells its reader to become the manager, which is the role that dispatched you. No external mutations. No memory writes.
 - Do your OWN discovery: read the applicable instruction-hierarchy
   (including nested files in changed directories) yourself -- do not
@@ -122,4 +123,3 @@ summary line.
 # model = ""  # unset: inherits the Codex session model; /orchestrate-sync can pin one
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
-mcp_servers = {}

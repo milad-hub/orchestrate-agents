@@ -237,7 +237,7 @@ if (-not $NonInteractive -and -not $Uninstall -and $ExistingDirs.Count -gt 0) {
         }
         # config-ui.py finds the sibling target itself, so either copy shows
         # both tabs.
-        & $pyBin (Join-Path $ExistingDirs[0] "orchestrator-spec\config-ui.py")
+        & $pyBin -I (Join-Path $ExistingDirs[0] "orchestrator-spec\config-ui.py")
         exit $LASTEXITCODE
     } elseif ($menuIdx -eq 2) {
         $Uninstall = $true
@@ -496,12 +496,18 @@ function Get-TokenMap {
     }
 }
 
-function Copy-Substituted {
-    param([string]$SrcFile, [string]$DstFile, [hashtable]$TokenMap)
-    $content = Get-Content -Raw -Path $SrcFile
+function Get-Substituted {
+    param([string]$SrcFile, [hashtable]$TokenMap)
+    $content = [System.IO.File]::ReadAllText($SrcFile, $Utf8NoBom)
     foreach ($key in $TokenMap.Keys) {
         $content = $content.Replace($key, $TokenMap[$key])
     }
+    return $content
+}
+
+function Copy-Substituted {
+    param([string]$SrcFile, [string]$DstFile, [hashtable]$TokenMap)
+    $content = Get-Substituted -SrcFile $SrcFile -TokenMap $TokenMap
     $dstDir = Split-Path -Parent $DstFile
     if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Force -Path $dstDir | Out-Null }
     # Windows PowerShell 5.1's Set-Content -Encoding utf8 writes a BOM, which
@@ -510,14 +516,73 @@ function Copy-Substituted {
 }
 
 function Copy-Tree {
-    param([string]$SrcRoot, [string]$DstRoot, [hashtable]$TokenMap)
+    param([string]$SrcRoot, [string]$DstRoot, [hashtable]$TokenMap, [string[]]$Skip = @())
     # A stray __pycache__ in the source tree is not part of the bundle.
     Get-ChildItem -Path $SrcRoot -Recurse -File |
         Where-Object { $_.FullName -notmatch '[\\/]__pycache__[\\/]' } |
         ForEach-Object {
         $rel = $_.FullName.Substring($SrcRoot.Length).TrimStart('\', '/')
-        $dst = Join-Path $DstRoot $rel
-        Copy-Substituted -SrcFile $_.FullName -DstFile $dst -TokenMap $TokenMap
+        if ($Skip -notcontains $rel.Replace('\', '/')) {
+            $dst = Join-Path $DstRoot $rel
+            Copy-Substituted -SrcFile $_.FullName -DstFile $dst -TokenMap $TokenMap
+        }
+    }
+}
+
+$KnowledgeHashes = "knowledge-hashes.txt"
+$script:KeptKnowledge = @()
+
+function Get-KnowledgeHashes {
+    param([string]$Spec)
+    $root = Join-Path $Spec "knowledge"
+    if (-not (Test-Path -LiteralPath $root)) { return }
+    $root = (Get-Item -LiteralPath $root).FullName
+    Get-ChildItem -LiteralPath $root -Recurse -File -Filter "*.md" | ForEach-Object {
+        $rel = "knowledge/" + $_.FullName.Substring($root.Length).TrimStart('\', '/').Replace('\', '/')
+        $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        [pscustomobject]@{ Rel = $rel; Line = "$hash  $rel" }
+    }
+}
+
+function Get-EditedKnowledge {
+    param([string]$Src, [string]$Spec, [hashtable]$TokenMap)
+    $known = @()
+    $hashFile = Join-Path $Spec $KnowledgeHashes
+    if (Test-Path -LiteralPath $hashFile) { $known = [System.IO.File]::ReadAllLines($hashFile) }
+    foreach ($entry in @(Get-KnowledgeHashes -Spec $Spec)) {
+        $srcFile = Join-Path $Src $entry.Rel
+        if (-not (Test-Path -LiteralPath $srcFile)) { continue }
+        if ($known -contains $entry.Line) { continue }
+        $current = [System.IO.File]::ReadAllText((Join-Path $Spec $entry.Rel), $Utf8NoBom).Replace("`r", "").TrimEnd("`n")
+        $shipped = (Get-Substituted -SrcFile $srcFile -TokenMap $TokenMap).Replace("`r", "").TrimEnd("`n")
+        $garbled = [System.Text.Encoding]::GetEncoding(1252).GetString($Utf8NoBom.GetBytes($shipped))
+        if (($current -cne $shipped) -and ($current -cne $garbled)) { $entry.Rel }
+    }
+}
+
+function Install-Spec {
+    param([string]$Dir, [hashtable]$TokenMap)
+    $src = Join-Path $Templates "orchestrator-spec"
+    $spec = Join-Path $Dir "orchestrator-spec"
+    $upgrading = Test-Path -LiteralPath (Join-Path $spec "knowledge")
+    $kept = @(Get-EditedKnowledge -Src $src -Spec $spec -TokenMap $TokenMap)
+    Copy-Tree -SrcRoot $src -DstRoot $spec -TokenMap $TokenMap -Skip $kept
+    $lines = @(Get-KnowledgeHashes -Spec $spec |
+        Where-Object { ($kept -notcontains $_.Rel) -and (Test-Path -LiteralPath (Join-Path $src $_.Rel)) } |
+        ForEach-Object { $_.Line })
+    [System.IO.File]::WriteAllText((Join-Path $spec $KnowledgeHashes), (($lines -join "`n") + "`n"), $Utf8NoBom)
+    foreach ($rel in $kept) { $script:KeptKnowledge += (Join-Path $spec $rel.Replace('/', '\')) }
+    if ($upgrading) {
+        $py = Find-Python
+        $indexed = $false
+        if ($py) {
+            & $py -I (Join-Path $src "verify-install.py") --index-knowledge $Dir | Out-Null
+            $indexed = ($LASTEXITCODE -eq 0)
+        }
+        if (-not $indexed) {
+            Write-Host "WARNING: the knowledge index in $spec may not list your own"
+            Write-Host "documents. Run verify-install.py --index-knowledge `"$Dir`" to see why."
+        }
     }
 }
 
@@ -636,7 +701,7 @@ function Write-InstallState {
 if ($WantClaude) {
     New-Item -ItemType Directory -Force -Path $TargetClaudeDir | Out-Null
     $tokenMap = Get-TokenMap -AgentHomeDir $TargetClaudeDir -Platform "claude"
-    Copy-Tree -SrcRoot (Join-Path $Templates "orchestrator-spec") -DstRoot (Join-Path $TargetClaudeDir "orchestrator-spec") -TokenMap $tokenMap
+    Install-Spec -Dir $TargetClaudeDir -TokenMap $tokenMap
     Copy-Tree -SrcRoot (Join-Path $Templates "agents") -DstRoot (Join-Path $TargetClaudeDir "agents") -TokenMap $tokenMap
     Copy-Tree -SrcRoot (Join-Path $Templates "skills") -DstRoot (Join-Path $TargetClaudeDir "skills") -TokenMap $tokenMap
     Copy-Substituted -SrcFile (Join-Path $Templates "README-orchestration.template.md") -DstFile (Join-Path $TargetClaudeDir "README-orchestration.md") -TokenMap $tokenMap
@@ -648,7 +713,7 @@ if ($WantClaude) {
 if ($WantCodex) {
     New-Item -ItemType Directory -Force -Path $TargetCodexDir | Out-Null
     $tokenMap = Get-TokenMap -AgentHomeDir $TargetCodexDir -Platform "codex"
-    Copy-Tree -SrcRoot (Join-Path $Templates "orchestrator-spec") -DstRoot (Join-Path $TargetCodexDir "orchestrator-spec") -TokenMap $tokenMap
+    Install-Spec -Dir $TargetCodexDir -TokenMap $tokenMap
     Copy-Tree -SrcRoot (Join-Path $Templates "codex\agents") -DstRoot (Join-Path $TargetCodexDir "agents") -TokenMap $tokenMap
     Copy-Tree -SrcRoot (Join-Path $Templates "codex\skills") -DstRoot (Join-Path $TargetCodexDir "skills") -TokenMap $tokenMap
     Copy-Substituted -SrcFile (Join-Path $Templates "codex\README-orchestration.template.md") -DstFile (Join-Path $TargetCodexDir "README-orchestration.md") -TokenMap $tokenMap
@@ -674,6 +739,11 @@ if ($script:KeptConfig.Count -gt 0) {
     Write-Host "flags, capability deny list). Tool allowlists and MCP routing were"
     Write-Host "reset to the bundle defaults."
 }
+if ($script:KeptKnowledge.Count -gt 0) {
+    Write-Host "Kept these knowledge files because they differ from this release. To"
+    Write-Host "take the release's version of one, delete it and reinstall:"
+    foreach ($path in $script:KeptKnowledge) { Write-Host "  $path" }
+}
 # ---- 8. config UI -----------------------------------------------------------
 
 $UiDir = if ($WantClaude) { $TargetClaudeDir } else { $TargetCodexDir }
@@ -690,12 +760,12 @@ Write-Host "bundle works without it, just conservatively."
 if ($PyBin) {
     Write-Host ""
     Write-Host "To review or change these settings in a browser, any time:"
-    Write-Host "  $PyBin `"$UiScript`""
+    Write-Host "  $PyBin -I `"$UiScript`""
     # Only interactively: the server runs until Ctrl-C, so a scripted install
     # that answered yes would simply never finish.
     if (-not $NonInteractive -and
         (Get-PromptBool -EnvVar "ORCH_OPEN_UI" -Text "Open it now" -Default "y") -eq "true") {
         Write-Host ""
-        & $PyBin $UiScript
+        & $PyBin -I $UiScript
     }
 }

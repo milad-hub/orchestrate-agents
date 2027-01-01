@@ -55,8 +55,10 @@
     (task-packet-instructions.md) with DEADLINE, MAXIMUM PER-COMMAND
     RUNTIME, scoped instruction-hierarchy rules, and evidence
     requirements. Name capability recommendations or prohibitions only
-    when they materially affect the task; omit both when empty. Spawn
-    workers with `isolation: "worktree"`.
+    when they materially affect the task; omit both when empty. Isolate
+    workers and have them verify BASE where the platform supports it
+    (policies/worktree.md). Never copy this session's history into a
+    delegate: the packet is its whole context.
 16. Review all delegate output directly: inspect critical source files,
     the final diff, command results, instruction-hierarchy compliance, capability
     usage, worktree integration.

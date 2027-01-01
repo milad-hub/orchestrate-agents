@@ -32,8 +32,10 @@ Subagents cannot spawn subagents, so a spawned manager would lose its pipeline.
 
 ## Writes are isolated and reviewed
 
-Workers write inside a git worktree; the manager inspects the diff before and after
-integration. *Rules out:* direct writes to the user's working tree by a delegate.
+On Claude Code, workers write inside a git worktree and the manager inspects the diff
+before and after integration. Codex has no per-delegate isolation, so workers there edit
+the session's checkout and the manager compares it with the state before dispatch.
+*Rules out:* integrating a delegate's change unreviewed, on either platform.
 
 ## Test writes and build/serve commands ship off
 

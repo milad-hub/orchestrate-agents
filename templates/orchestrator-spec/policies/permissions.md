@@ -24,6 +24,10 @@ no agent runs with bypassPermissions, ever (`allowBypassPermissions: false`).
   gets Edit/Write only when test writes were enabled at install time —
   with the default off, the allowlist withholds them and the harness, not
   a prompt rule, keeps it read-only.
+- **Codex**: none of the above applies. Delegates inherit the session's
+  sandbox, approvals and MCP servers, and a role file cannot narrow them. The
+  envelope is held by prompts and by the manager comparing the checkout
+  before and after.
 - **Limitation**: Claude Code cannot natively restrict (a) Bash to
   read-only commands, (b) the validator's writes to test files only when
   test writes are enabled, or (c) worker writes to an assigned scope. These are enforced by strong

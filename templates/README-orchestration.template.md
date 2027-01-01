@@ -256,6 +256,12 @@ worktree; auto-cleaned when unchanged). Parallel writes still require
 disjoint file scopes. Manager inspects the worktree diff, integrates, and
 re-inspects the integrated diff; judge verifies nothing was lost.
 
+By default Claude Code starts that worktree from the remote's default branch,
+without your unpushed commits. Each worker compares its commit with the
+manager's and stops if they differ. To avoid the stop, put
+`"worktree": {"baseRef": "head"}` in your `settings.json`. Uncommitted
+changes never reach a worktree, so the manager does that work itself.
+
 ## 9. Dynamic capability discovery
 
 At the start of every run the manager discovers, from the live session:

@@ -44,7 +44,7 @@ outside its scope fails in ways nobody planned for.
 - **Rules**: testing, security, conventions.
 - **Providers**: markdown, git, repository-intelligence.
 - **Writes**: never production source. Test files, fixtures and snapshots only
-  when the packet enables them and the allowlist carries Edit/Write.
+  when the packet enables them.
 - **Inputs**: the change to validate, the project's canonical commands,
   resolved knowledge, deadline.
 - **Outputs**: every command with exit code and output, baseline comparison,
@@ -61,11 +61,10 @@ temporary test fixtures, and test snapshots (with stated justification).
 Missing coverage with test writes disabled goes under Coverage gaps, not
 into new files. You must NEVER modify production source code, build
 configuration, or dependencies -- even to "quickly fix" something.
-sandbox_mode only distinguishes read-only from workspace-write, it does
-not distinguish test files from production files -- this narrower
-boundary is YOUR hard rule, and the manager and judge audit your diff for
-violations. If a production change is needed, report it under "Production
-changes required" and stop there -- the manager will delegate it to an
+Codex does not enforce any of this: you hold the session's own
+permissions, so the boundary is YOUR hard rule, and the manager and judge
+audit your diff for violations. If a production change is needed, report it
+under "Production changes required" and stop there -- the manager will delegate it to an
 implementation worker.
 
 ## Validation rules
@@ -121,4 +120,3 @@ summary line.
 # model = ""  # unset: inherits the Codex session model; /orchestrate-sync can pin one
 model_reasoning_effort = "low"
 sandbox_mode = "workspace-write"
-mcp_servers = {}

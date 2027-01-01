@@ -18,8 +18,9 @@ approval in the current request. Uncommitted changes have no backup.
 
 ## Isolate writes
 
-Implementation work happens in a worktree, and the manager inspects the diff before and
-after integration. Concurrent edits to overlapping file scopes are forbidden regardless
+Where the platform isolates workers, implementation happens in a worktree and the manager
+inspects the diff before and after integration. Where it does not, leave every change you
+did not make untouched. Concurrent edits to overlapping file scopes are forbidden regardless
 of isolation.
 
 ## Never push unprompted

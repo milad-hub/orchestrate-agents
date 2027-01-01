@@ -8,7 +8,9 @@ packet slicing table.
 
 1. **OBJECTIVE** — one task, measurable done-condition, acceptance criteria.
 2. **SCOPE** — exact files/directories the delegate may touch (writers) or
-   should study (readers). Out-of-scope = untouchable.
+   should study (readers). Out-of-scope = untouchable. For a worker in its
+   own worktree, add `BASE: <commit>`: the manager's `git rev-parse HEAD`,
+   which the worker must match before editing (policies/worktree.md).
 3. **DEADLINE** — role deadline from `workflow.agentTimeoutSeconds`, plus
    the maximum per-command runtime (the smaller of 120 seconds or half the
    remaining role time).

@@ -46,9 +46,11 @@ Steps 1-3 below are for the case where something actually moved.
   unchanged version this re-derives a fact that cannot have moved. When it
   did change, prefer the documented Codex custom-agent schema -- `name`,
   `description`, `developer_instructions`, `model`, `model_reasoning_effort`,
-  `sandbox_mode`, `mcp_servers`, `skills.config` -- and sample
+  `skills.config` -- and sample
   `~/.codex/agents/*.toml` only to corroborate it. Another tool's agent file
-  is evidence of what that tool wrote, not of what Codex supports.
+  is evidence of what that tool wrote, not of what Codex supports. Codex
+  0.156 and later ignore `sandbox_mode` and `mcp_servers` in a role file: a
+  delegate gets the session's permissions and servers.
 - Model naming for this account: model IDs change often, so treat a stale
   pin as something to raise in step 3, never to rewrite in passing.
 
@@ -62,7 +64,6 @@ Compare live findings to what is currently written in:
 - `README-orchestration.md`'s "Excluded capabilities" and "Unsupported / not
   used features" sections -- by name, not by section number; the numbering
   shifts.
-- Each delegate's `mcp_servers` map in `{{CODEX_DIR}}/agents/*.toml`
 
 Build a short change list: additions, removals, now-supported features to
 adopt, now-unsupported assumptions to correct. Nothing else -- don't rewrite
@@ -82,12 +83,10 @@ content that hasn't drifted.
   relevant `.toml` file(s) -- but only add a field if the documented schema
   confirms it and it demonstrably improves enforcement; don't speculatively
   add fields.
-- **Removing** a server from a delegate's `mcp_servers` map -- because it is
-  gone or disabled -- is automatic: it only ever narrows what a delegate can
-  reach. **Adding** one is not. List proposed additions in the report with
-  the role and the reason, and apply them only after the user agrees, even
-  when the server looks read-only and fits the role's `sandbox_mode`
-  envelope. Inspect its tool descriptions; never infer from its name.
+- Do not add MCP servers to a delegate's `.toml`: Codex ignores them there,
+  so the entry would promise a limit nobody applies. To keep delegates away
+  from a server, add it to `capabilities.explicitDeny` and say in the report
+  that this is an instruction, not enforcement.
 - Never widen a delegate's `sandbox_mode`, and never invent a field that
   would let a subagent spawn further subagents.
 - Never edit a delegate's `developer_instructions`. Step 4 hashes it. The
@@ -141,7 +140,7 @@ content that hasn't drifted.
    ends broken cannot leave a state file claiming it succeeded. Fix what it
    names and re-run until it prints `NEXT: DONE`.
 2. What it checks is in `verify-install.py`: JSON policy invariants, the
-   fanned-out permission flags agreeing, every `.toml` parsing with the right `sandbox_mode`, three-way model/effort
+   fanned-out permission flags agreeing, every `.toml` parsing, three-way model/effort
    agreement, each role's mandatory prompt blocks, the blessed prompt-body
    hashes, leftover installer tokens and credential-shaped strings -- across
    this bundle's own files only. That file is the list; a prose copy here is
@@ -153,8 +152,7 @@ content that hasn't drifted.
 ### 5. Report
 
 Short summary only -- no file dumps: what changed (version, MCP servers, TOML
-fields, `mcp_servers` deltas per role), any server additions awaiting the
-user's approval, the current model/effort assignment in one line, what was
+fields, deny list), the current model/effort assignment in one line, what was
 checked and found unchanged, what needs the user's explicit decision, and the
 verifier's result.
 
