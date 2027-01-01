@@ -27,7 +27,8 @@ constraints that live only in prose, and features whose correctness nobody can t
 
 ## The manager runs as the top-level session
 
-Subagents cannot spawn subagents, so a spawned manager would lose its pipeline.
+Whether a subagent may spawn others depends on the platform and its settings, so a
+spawned manager can lose its pipeline.
 *Rules out:* invoking the orchestrator as a delegate.
 
 ## Writes are isolated and reviewed

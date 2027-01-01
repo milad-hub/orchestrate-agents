@@ -156,7 +156,7 @@ themselves, and nothing walks it.
 |---|---|---|
 | `knowledge.enabled` | `true` | Off means agents work from their prompts alone |
 | `knowledge.maximumDocuments` | `4` | How many documents may reach one run |
-| `knowledge.maximumCharacters` | `8000` | The other half of the budget. The shipped documents total well under it |
+| `knowledge.maximumCharacters` | `8000` | The other half of the budget. Together the shipped documents are larger, so ranking decides which ones reach a run |
 | `knowledge.rankingPolicy` | `applicability-precedence` | Which documents win when the budget cannot take them all |
 | `knowledge.allowProposals` | `false` | Whether an agent may write a proposed rule to `.orchestrate/proposals/`. Proposals are never merged automatically |
 
@@ -201,8 +201,9 @@ asserting one that is not present.
 - `claude --agent task-orchestrator` — manager as main session agent.
 - `/orchestrate <task>` — from any session; the session adopts the
   manager role (reads task-orchestrator.md) and spawns the delegates
-  itself, running on that session's own model. Reason: subagents cannot spawn agents in this harness, so a
-  spawned manager would lose its pipeline.
+  itself, running on that session's own model. Reason: whether a subagent
+  may spawn agents depends on Claude Code's version and depth limit, so a
+  spawned manager can lose its pipeline.
   Example: `/orchestrate add password-reset flow to the web app with tests`.
 - Not the default agent; nothing in `settings.json` is changed by this
   bundle.
@@ -373,7 +374,7 @@ models/limits/permissions.
 - Judge approves nothing → check evidence quality first; the judge
   REJECTs on missing evidence by design.
 - Manager ran alone, no validator/judge → it was spawned as a subagent
-  (cannot spawn agents). Use `/orchestrate` (inline manager) or
+  that could not spawn agents. Use `/orchestrate` (inline manager) or
   `claude --agent task-orchestrator`; do not Agent-spawn
   `task-orchestrator` from another agent.
 

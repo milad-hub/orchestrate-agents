@@ -22,6 +22,8 @@ Fixed:
 - On Windows PowerShell 5.1, special characters in the installed files are no longer garbled.
 - The installers can take another branch or a tag with `ORCH_REF`.
 - The documentation no longer says that Codex agents are isolated or limited by their role. They share your checkout and have the permissions of your session.
+- The documentation no longer says that subagents can never start other subagents. Both platforms can allow it; the manager still runs as your session, because a started one can lose its agents.
+- The settings page says correctly that the shipped knowledge files together are larger than the default limit.
 
 Security:
 

@@ -62,10 +62,15 @@ see [policies/permissions.md](../templates/orchestrator-spec/policies/permission
 
 ## The manager runs as the session
 
-Subagents cannot spawn subagents on either platform. A manager spawned as a
-delegate would therefore lose its entire pipeline — which is exactly what
-happened in the first live run, and is why `/orchestrate` makes the current
-session adopt the manager role instead of spawning one.
+Whether a subagent may start subagents of its own depends on the platform, its
+version and its settings. Claude Code allows it down to a depth limit; Codex
+decides by the multi-agent version in use. A manager spawned as a delegate can
+therefore lose its entire pipeline — which is exactly what happened in the
+first live run. The session can always start agents, which is why `/orchestrate`
+makes the current session adopt the manager role instead of spawning one.
+
+The delegates never start agents. On Claude Code they have no `Agent` tool; on
+Codex that is a prompt rule.
 
 ## What the knowledge layer added
 

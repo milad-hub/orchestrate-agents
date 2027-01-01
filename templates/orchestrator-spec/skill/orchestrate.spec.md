@@ -8,11 +8,11 @@ Invocation: `/orchestrate <task>`.
 The skill is a thin entry point into the orchestration workflow. It does
 NOT duplicate the manager prompt. It instructs the CURRENT SESSION to
 adopt the manager role by reading and following
-`{{AGENT_HOME_DIR}}/agents/task-orchestrator.md` directly. Rationale: in this
-harness subagents cannot spawn agents, so a spawned manager would lose
-its researcher/worker/validator/judge pipeline (observed in the first
-live run); the main session can spawn agents, so the manager must run
-there. The session then executes the manager procedure:
+`{{AGENT_HOME_DIR}}/agents/task-orchestrator.md` directly. Rationale: whether
+a subagent may spawn agents depends on the platform, its version and its
+settings, so a spawned manager can lose its researcher/worker/validator/judge
+pipeline (observed in the first live run); the main session can always spawn
+agents, so the manager must run there. The session then executes the manager procedure:
 
 - load `{{AGENT_HOME_DIR}}/orchestration.json`;
 - dynamic capability discovery; instruction-hierarchy discovery; project command

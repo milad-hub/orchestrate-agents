@@ -6,9 +6,9 @@ description: "Multi-agent orchestration: manager plans, spawns researcher/worker
 # Orchestrate
 
 Adopt the Task Orchestrator role IN THIS SESSION. Do not spawn a
-`task-orchestrator` subagent -- Codex subagents cannot themselves spawn
-further subagents, so the manager must be the top-level session, not a
-delegate.
+`task-orchestrator` subagent -- depending on the Codex version and its
+settings, a subagent cannot spawn others, so the manager must be the
+top-level session, not a delegate.
 
 ## Steps
 

@@ -6,10 +6,10 @@ description: Run the multi-agent orchestration workflow (manager → researchers
 # Orchestrate
 
 Adopt the Task Orchestrator role IN THIS SESSION. Do not spawn a
-`task-orchestrator` subagent — subagents cannot spawn agents in this
-harness, so a delegated manager loses its researcher/worker/validator/
-judge pipeline. The main session can spawn agents, so the manager runs
-here.
+`task-orchestrator` subagent — at the depth limit a subagent cannot spawn
+agents, so a delegated manager can lose its researcher/worker/validator/
+judge pipeline. The main session can always spawn agents, so the manager
+runs here.
 
 ## Steps
 

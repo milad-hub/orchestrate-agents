@@ -20,8 +20,9 @@ User task
 ```
 
 `task-orchestrator` is the top-level Codex session, not a subagent --
-Codex subagents cannot spawn further subagents, so the manager must run
-at the top level, invoked via the `orchestrate` skill.
+whether a subagent may spawn others depends on the Codex version and its
+settings, so the manager runs at the top level, invoked via the
+`orchestrate` skill.
 
 ## 2. Files
 
@@ -162,7 +163,7 @@ themselves, and nothing walks it.
 |---|---|---|
 | `knowledge.enabled` | `true` | Off means agents work from their prompts alone |
 | `knowledge.maximumDocuments` | `4` | How many documents may reach one run |
-| `knowledge.maximumCharacters` | `8000` | The other half of the budget. The shipped documents total well under it |
+| `knowledge.maximumCharacters` | `8000` | The other half of the budget. Together the shipped documents are larger, so ranking decides which ones reach a run |
 | `knowledge.rankingPolicy` | `applicability-precedence` | Which documents win when the budget cannot take them all |
 | `knowledge.allowProposals` | `false` | Whether an agent may write a proposed rule to `.orchestrate/proposals/`. Proposals are never merged automatically |
 
