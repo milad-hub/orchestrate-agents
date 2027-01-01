@@ -471,6 +471,12 @@ $env:TEMP = $bootTmp
 $bootOut = & powershell -NoProfile -ExecutionPolicy Bypass `
     -File (Join-Path $RepoRoot "bootstrap.ps1") 2>&1
 $bootCode = $LASTEXITCODE
+$pipedProj = Join-Path $Scratch "bootstrap-piped"
+New-Item -ItemType Directory -Force -Path $pipedProj | Out-Null
+$env:ORCH_PROJECT_DIR = $pipedProj
+$bootScript = Join-Path $RepoRoot "bootstrap.ps1"
+$pipedOut = & powershell -NoProfile -ExecutionPolicy Restricted `
+    -Command "Get-Content -Raw '$bootScript' | iex; 'session open, ' + `$ErrorActionPreference + ', ' + (Get-ExecutionPolicy)" 2>&1
 $env:TEMP = $oldTemp
 Remove-Item Env:\ORCH_ARCHIVE_URL -ErrorAction SilentlyContinue
 if ($bootCode -eq 0) {
@@ -489,6 +495,13 @@ if ($bootCode -eq 0) {
     }
 } else {
     Test-Fail "bootstrap: bootstrap.ps1 failed: $($bootOut | Select-Object -Last 3)"
+}
+if (-not (Test-Path (Join-Path $pipedProj ".claude\agents\task-orchestrator.md"))) {
+    Test-Fail "bootstrap piped to iex: nothing installed: $($pipedOut | Select-Object -Last 3)"
+} elseif (($pipedOut | Select-Object -Last 1) -ne "session open, Continue, Restricted") {
+    Test-Fail "bootstrap piped to iex: the session ended or its preferences changed"
+} else {
+    Test-Pass "bootstrap piped to iex: installed, session left open and unchanged"
 }
 
 Write-Host "=== 13/13: upgrade -- edited knowledge survives a reinstall ==="

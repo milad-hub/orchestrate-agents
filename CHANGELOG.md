@@ -17,6 +17,8 @@ Changed:
 Fixed:
 
 - `./install.sh` from a clone starts on macOS and Linux. Before, it was not marked as executable.
+- The one-line install on Windows leaves the PowerShell window open. Before, the window closed at the end, and the next steps could not be read.
+- The one-line install works on Windows when running scripts is disabled, which is the default. Only the installer's own process may run scripts; your setting does not change.
 - On Windows PowerShell 5.1, special characters in the installed files are no longer garbled.
 - The installers can take another branch or a tag with `ORCH_REF`.
 - The documentation no longer says that Codex agents are isolated or limited by their role. They share your checkout and have the permissions of your session.

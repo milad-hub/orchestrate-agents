@@ -49,6 +49,10 @@ directory, run the installer from it and delete the directory afterwards.
 works too: the installer only reads `templates/` and never calls `git` on
 itself.
 
+On Windows, `bootstrap.ps1` runs the installer in a PowerShell process of its
+own that may run scripts, because Windows does not allow them by default. Your
+own setting does not change. A rule set by your organisation still applies.
+
 ## Scripted installs
 
 Set `ORCH_NONINTERACTIVE=1` and choose with `ORCH_PLATFORM` (`claude`, `codex`
