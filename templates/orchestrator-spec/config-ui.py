@@ -192,14 +192,14 @@ def build_fields(is_codex):
         out.append(field("workflow." + key, cat, title, sub, "readonly"))
     for key, title, sub in (
         ("researchPolicy", "Researcher",
-         "never skips research entirely; auto lets the manager decide from "
-         "the task class; always researches before touching anything."),
+         "never: the manager reads the code itself. auto: the manager adds "
+         "a researcher for complex tasks. always: every run uses one."),
         ("judgePolicy", "Independent judge",
-         "never means the manager's own compliance gate is the only review; "
-         "auto judges complex or risky work; always judges every run."),
+         "never: the manager's own review is the only one. auto: a judge "
+         "reviews complex or risky work. always: every run is judged."),
         ("validationPolicy", "Validation",
-         "never skips tests, lint and type-checks; auto decides per task; "
-         "always validates before returning a result."),
+         "never: the manager runs the checks it needs itself. auto: a "
+         "validator joins when that helps. always: every run uses one."),
     ):
         out.append(field("workflow." + key, cat, title, sub, "enum",
                          options=["never", "auto", "always"]))
