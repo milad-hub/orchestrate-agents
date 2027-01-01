@@ -9,7 +9,8 @@ Trigger: manager review or judge verdict surfaces a BLOCKER or HIGH issue.
    its scoped rules.
 5. Include scoped instruction-hierarchy rules.
 6. Include recommended and prohibited capabilities.
-7. Assign to an implementation worker (worktree-isolated).
+7. Assign to an implementation worker, or fix it inline when the worker's
+   worktree would not contain the change being corrected (worktree.md).
 8. Re-run affected tests.
 9. Re-run affected builds/checks.
 10. Manager re-reviews (diff + evidence).

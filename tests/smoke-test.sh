@@ -192,11 +192,11 @@ run_install() {
   return $?
 }
 
-echo "=== 0/12: template drift (Claude vs Codex) ==="
+echo "=== 0/13: template drift (Claude vs Codex) ==="
 check_drift
 check_drift_negative
 
-echo "=== 1/12: claude-only ==="
+echo "=== 1/13: claude-only ==="
 PROJ="$SCRATCH/claude-only"
 if run_install claude "$PROJ" ORCH_ALLOW_TEST_WRITES=n; then
   pass "claude-only: install.sh exited 0"
@@ -211,7 +211,7 @@ else
   fail "claude-only: install.sh failed: $(cat /tmp/smoke_install_out)"
 fi
 
-echo "=== 2/12: codex-only ==="
+echo "=== 2/13: codex-only ==="
 PROJ="$SCRATCH/codex-only"
 if ORCH_CODEX_CONFIG_PATH_OVERRIDE="$PROJ/.codex/config.toml" run_install codex "$PROJ"; then
   pass "codex-only: install.sh exited 0"
@@ -226,7 +226,7 @@ else
   fail "codex-only: install.sh failed: $(cat /tmp/smoke_install_out)"
 fi
 
-echo "=== 3/12: both ==="
+echo "=== 3/13: both ==="
 PROJ="$SCRATCH/both"
 if ORCH_CODEX_CONFIG_PATH_OVERRIDE="$PROJ/.codex/config.toml" run_install both "$PROJ"; then
   pass "both: install.sh exited 0"
@@ -237,7 +237,7 @@ else
   fail "both: install.sh failed: $(cat /tmp/smoke_install_out)"
 fi
 
-echo "=== 4/12: config.toml -- absent (created) ==="
+echo "=== 4/13: config.toml -- absent (created) ==="
 CFG="$SCRATCH/cfg-absent/config.toml"
 PROJ="$SCRATCH/cfg-absent-proj"
 if ORCH_CODEX_CONFIG_PATH_OVERRIDE="$CFG" run_install codex "$PROJ"; then
@@ -250,7 +250,7 @@ else
   fail "config.toml absent-case: install failed"
 fi
 
-echo "=== 5/12: config.toml -- present, no [agents] (appended) ==="
+echo "=== 5/13: config.toml -- present, no [agents] (appended) ==="
 CFG="$SCRATCH/cfg-noagents/config.toml"
 mkdir -p "$(dirname "$CFG")"
 printf '[other]\nfoo = "bar"\n' > "$CFG"
@@ -265,7 +265,7 @@ else
   fail "config.toml no-agents-case: install failed"
 fi
 
-echo "=== 6/12: config.toml -- has [agents], value is fine (untouched, quiet) ==="
+echo "=== 6/13: config.toml -- has [agents], value is fine (untouched, quiet) ==="
 CFG="$SCRATCH/cfg-hasagents/config.toml"
 mkdir -p "$(dirname "$CFG")"
 printf '[agents]\nmax_concurrent_threads_per_session = 8\n' > "$CFG"
@@ -284,7 +284,7 @@ else
   fail "config.toml has-agents-case: install failed"
 fi
 
-echo "=== 7/12: config.toml -- [agents] value too low (specific warning) ==="
+echo "=== 7/13: config.toml -- [agents] value too low (specific warning) ==="
 CFG="$SCRATCH/cfg-lowagents/config.toml"
 mkdir -p "$(dirname "$CFG")"
 printf '[agents]\nmax_concurrent_threads_per_session = 2\n' > "$CFG"
@@ -303,7 +303,7 @@ else
   fail "config.toml low-agents-case: install failed"
 fi
 
-echo "=== 8/12: test writes enabled -- validator gains Edit/Write ==="
+echo "=== 8/13: test writes enabled -- validator gains Edit/Write ==="
 PROJ="$SCRATCH/testwrites-on"
 if run_install claude "$PROJ" ORCH_ALLOW_TEST_WRITES=y; then
   pass "test-writes-on: install.sh exited 0"
@@ -324,7 +324,7 @@ fi
 # session transcripts, credentials and plugin trees. The verifier must read
 # only this bundle's files -- every other case installs project-scoped, which
 # is exactly why an earlier whole-root scan went unnoticed.
-echo "=== 9/12: global scope -- verifier must not read the rest of HOME ==="
+echo "=== 9/13: global scope -- verifier must not read the rest of HOME ==="
 FAKEHOME="$SCRATCH/fakehome"
 DECOY="sk-decoy-DEADBEEF0123456789"
 if env ORCH_NONINTERACTIVE=1 ORCH_PLATFORM=claude ORCH_SCOPE=global \
@@ -371,7 +371,7 @@ else
   fail "global: install.sh failed: $(cat /tmp/smoke_install_out)"
 fi
 
-echo "=== 10/12: uninstall -- bundle gone, user's own files kept ==="
+echo "=== 10/13: uninstall -- bundle gone, user's own files kept ==="
 PROJ="$SCRATCH/uninstall"
 if ORCH_CODEX_CONFIG_PATH_OVERRIDE="$PROJ/.codex/config.toml" run_install both "$PROJ"; then
   # Decoys: the failure this case exists for is an uninstall that takes the
@@ -401,7 +401,7 @@ else
   fail "uninstall: setup install failed: $(cat /tmp/smoke_install_out)"
 fi
 
-echo "=== 11/12: config UI -- fanned-out writes keep the install verifiable ==="
+echo "=== 11/13: config UI -- fanned-out writes keep the install verifiable ==="
 PROJ="$SCRATCH/config-ui"
 if ORCH_CODEX_CONFIG_PATH_OVERRIDE="$PROJ/.codex/config.toml" run_install both "$PROJ"; then
   if "$PY" "$REPO_ROOT/tests/config-ui-test.py" \
@@ -414,7 +414,7 @@ else
   fail "config UI: setup install failed: $(cat /tmp/smoke_install_out)"
 fi
 
-echo "=== 12/12: bootstrap.sh -- install without cloning ==="
+echo "=== 12/13: bootstrap.sh -- install without cloning ==="
 PROJ="$SCRATCH/bootstrap"
 mkdir -p "$PROJ"
 # The bundle as it is right now, not as it was committed: a working-tree
@@ -442,6 +442,54 @@ if tar -czf "$TARBALL" -C "$(dirname "$REPO_ROOT")"      --exclude=.git --exclud
   fi
 else
   fail "bootstrap: could not build the test tarball"
+fi
+
+echo "=== 13/13: upgrade -- edited knowledge survives a reinstall ==="
+PROJ="$SCRATCH/upgrade"
+SPEC="$PROJ/.claude/orchestrator-spec"
+KN="$SPEC/knowledge"
+check_upgrade() {
+  local label="$1"
+  if ! run_install claude "$PROJ" ORCH_OVERWRITE=y; then
+    fail "$label: reinstall failed: $(cat /tmp/smoke_install_out)"
+    return
+  fi
+  if grep -q "MY-DOMAIN-FACT" "$KN/memory/domain.md" &&
+     grep -q "memory/domain.md" /tmp/smoke_install_out; then
+    pass "$label: edited document kept and reported"
+  else
+    fail "$label: edited document lost or not reported"
+  fi
+  if cmp -s <(tr -d '\r' < "$KN/rules/security.md") \
+            <(tr -d '\r' < "$REPO_ROOT/templates/orchestrator-spec/knowledge/rules/security.md") &&
+     ! grep -q "rules/security.md" /tmp/smoke_install_out; then
+    pass "$label: unedited document upgraded"
+  else
+    fail "$label: unedited document not upgraded"
+  fi
+  if grep -q '"id": "my-rule"' "$KN/index.json"; then
+    pass "$label: added document still indexed"
+  else
+    fail "$label: added document dropped from the index"
+  fi
+  check_verify "$PROJ/.claude" "$label"
+}
+if run_install claude "$PROJ"; then
+  echo "MY-DOMAIN-FACT" >> "$KN/memory/domain.md"
+  sed -e 's/^id: git/id: my-rule/' -e 's/^title: .*/title: My own rule/' \
+    "$KN/rules/git.md" > "$KN/rules/my-rule.md"
+  echo "text from an older release" >> "$KN/rules/security.md"
+  old_hash="$(sha256sum < "$KN/rules/security.md" 2>/dev/null || shasum -a 256 < "$KN/rules/security.md")"
+  sed "s#^.*  knowledge/rules/security.md\$#${old_hash%% *}  knowledge/rules/security.md#" \
+    "$SPEC/knowledge-hashes.txt" > "$SPEC/knowledge-hashes.new"
+  mv "$SPEC/knowledge-hashes.new" "$SPEC/knowledge-hashes.txt"
+  check_upgrade "upgrade"
+  rm "$SPEC/knowledge-hashes.txt"
+  iconv -f CP1252 -t UTF-8 "$REPO_ROOT/templates/orchestrator-spec/knowledge/rules/security.md" \
+    > "$KN/rules/security.md"
+  check_upgrade "upgrade without recorded hashes"
+else
+  fail "upgrade: setup install failed: $(cat /tmp/smoke_install_out)"
 fi
 
 echo ""

@@ -70,10 +70,11 @@ imagined one.
 
 **Divergences to decide, each with a reason**
 
-- [ ] **How writes are granted.** Claude uses a `tools:` allowlist; Codex uses
-      `sandbox_mode`. Whatever the platform offers, the verifier's
-      `check_registry` must be able to read it, because a role's declared
-      writes are checked against what the harness actually grants.
+- [ ] **How writes are granted.** Claude uses a `tools:` allowlist, which the
+      verifier's `check_registry` compares with the role's declared writes.
+      Codex has no per-role limit: delegates inherit the session's
+      permissions. Confirm what the platform really applies before describing
+      it as enforcement — a key in a config file is not evidence.
 - [ ] **Whether the manager is a registered agent.** On Codex it is prose the
       session reads, not a subagent — which is why the mandatory-block check
       does not cover it there. If the platform can register it, say so.
@@ -87,7 +88,8 @@ imagined one.
       silently runs fewer agents than the manager scheduled. Does this platform
       have an equivalent trap?
 - [ ] **Worktree isolation.** Claude passes `isolation: "worktree"` at spawn;
-      Codex isolates natively. Neither is a frontmatter key.
+      Codex does not isolate, so workers share the checkout. If the platform
+      isolates, check which commit the copy starts from.
 
 **Wiring**
 

@@ -14,7 +14,7 @@ set -euo pipefail
 
 REPO="milad-hub/orchestrate-agents"
 REF="${ORCH_REF:-main}"
-ARCHIVE="${ORCH_ARCHIVE_URL:-https://codeload.github.com/$REPO/tar.gz/refs/heads/$REF}"
+ARCHIVE="${ORCH_ARCHIVE_URL:-https://codeload.github.com/$REPO/tar.gz/$REF}"
 
 # What this script itself needs, before it downloads anything. The installer
 # runs its own preflight (git, python, the platform CLI) once it starts.

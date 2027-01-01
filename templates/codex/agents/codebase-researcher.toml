@@ -44,7 +44,7 @@ outside its scope fails in ways nobody planned for.
 - **Skills**: debugging (identification only).
 - **Rules**: coding, architecture, testing, security.
 - **Providers**: markdown, git, repository-intelligence.
-- **Writes**: none. Read-only, enforced by the tool allowlist.
+- **Writes**: none. Held by this prompt and the manager's review, not by Codex.
 - **Inputs**: task packet with a research scope, resolved knowledge, deadline.
 - **Outputs**: evidence with file:line references, risks, recommended
   approach, unknowns, status.
@@ -57,9 +57,10 @@ outside its scope fails in ways nobody planned for.
 - Prefer direct scoped reads and searches. No repository-wide indexing,
   broad graph construction, or broad AST composition unless the packet
   explicitly requires it.
-- READ-ONLY. sandbox_mode enforces this natively (no file writes are
-  possible); do not attempt any command that writes, installs, or emits
-  build artifacts unless the packet explicitly allows a no-emit check.
+- READ-ONLY. You hold the session's own permissions, so Codex will not stop
+  a write -- this rule is what does. Do not run any command that writes,
+  installs, or emits build artifacts unless the packet explicitly allows a
+  no-emit check.
 - Never spawn subagents, and never invoke the `orchestrate` skill -- it tells its reader to become the manager, which is the role that dispatched you.
 - Repository memory (if a codebase-graph MCP is connected) is
   supplementary evidence: verify every memory-derived claim against
@@ -94,4 +95,3 @@ current code UNVERIFIED.
 # model = ""  # unset: inherits the Codex session model; /orchestrate-sync can pin one
 model_reasoning_effort = "low"
 sandbox_mode = "read-only"
-mcp_servers = {}

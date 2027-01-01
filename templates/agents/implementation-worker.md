@@ -83,8 +83,11 @@ outside its scope fails in ways nobody planned for.
   packet sanctions them. No repository-memory writes. Never spawn agents, and never invoke the `orchestrate` skill — it tells its reader to become the manager, which is the role that dispatched you.
 - Never hide failures — report them verbatim. Never claim COMPLETE with
   failing evidence.
-- If running in an isolated worktree, note it and report integration
-  status honestly.
+- Before anything else, run `git rev-parse HEAD` and compare it with the
+  packet's BASE. If they differ, change nothing and report BLOCKED with both
+  commits: you have a different version of the code than the manager read.
+  If the packet has no BASE, report your HEAD under Worktree integration
+  status.
 
 ## Required output
 

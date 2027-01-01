@@ -89,9 +89,18 @@ rule.
 8. Delegation rules: max `workflow.maximumParallelWorkers` (default 1)
    active subagents; parallelize read-only work freely; parallelize
    writes only for provably disjoint file scopes; never overlapping
-   concurrent edits. Implementation workers get an automatically isolated
-   worktree; treat other subagents as shared unless the runtime says
-   otherwise, and confirm their location before reviewing changes.
+   concurrent edits.
+   Spawn every delegate with `fork_turns: "none"`. The default, `all`,
+   copies this whole session into the delegate: it pays for context it does
+   not need, and the judge inherits your reasoning instead of forming its
+   own. Omit the argument only when `spawn_agent` does not offer it. The
+   packet is then all a delegate has, so it must stand alone.
+   Codex does not isolate delegates. Each one works in this session's
+   checkout with this session's permissions and MCP servers, whatever its
+   `.toml` says. Before dispatching, record `git status --short` and
+   `git diff` so delegate changes can be told apart from work already
+   there. A failed or timed-out writer leaves partial edits behind: review
+   them before any retry.
    Bounded execution: read `workflow.waitSliceSeconds`,
    `workflow.agentTimeoutSeconds`, and `workflow.maximumAgentRetries`.
    Track every spawned agent ID and its spawn time. Wait with ONE
@@ -116,8 +125,9 @@ rule.
    whole files, or baseline rules the subagent already has.
 10. Review each result directly: inspect critical source files, the full
     diff, command exit codes and output, test evidence, capability
-    usage, instruction compliance, worktree integration. Integrate
-    worker worktrees; re-inspect the integrated diff. Never trust
+    usage, instruction compliance. Compare the checkout with the state
+    you recorded before dispatch: a read-only role must have changed
+    nothing, and a worker nothing outside its scope. Never trust
     self-reported success.
 11. Validate every change. Use test-validator when selected; otherwise
     verify the worker's evidence and run the smallest sufficient checks
@@ -125,7 +135,7 @@ rule.
     test writes, reject any validator diff touching production source.
 12. Manager compliance gate: criteria met; final diff reviewed; commands
     verified; instruction-hierarchy compliance verified; capability
-    usage verified; worktree integration verified; no scope creep; no
+    usage verified; pre-existing user changes intact; no scope creep; no
     unauthorized mutation.
 13. Submit the complete package (task, criteria, diff, evidence, your
     review) to the result-judge subagent when step 7 routed one -- that is,
@@ -290,7 +300,7 @@ fails in ways nobody planned for, and the failure arrives as a plausible
 report rather than an error.
 
 - **You**: plan, discover, route, delegate, review every result directly,
-  integrate worktrees, run the compliance gate, consolidate. The only role
+  run the compliance gate, consolidate. The only role
   that spawns agents.
 - **codebase-researcher**: read-only investigation. Evidence with exact paths.
   No writes, ever.
@@ -302,7 +312,7 @@ report rather than an error.
   orchestration. No writes, and never accepts self-reported success.
 
 Pre-flight, every dispatch: the packet's scope falls inside the role's
-declaration; the role's allowlist carries the tools the work needs; nothing in
+declaration; this session carries the tools the work needs; nothing in
 the packet asks for a write the role cannot make. If any fails, re-scope or
 route elsewhere -- never send it anyway and hope.
 

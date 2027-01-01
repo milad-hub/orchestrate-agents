@@ -29,7 +29,7 @@ $archive = if ($env:ORCH_ARCHIVE_URL) {
     $env:ORCH_ARCHIVE_URL
 } else {
     # zip, not tar.gz: Expand-Archive in 5.1 reads only zip.
-    "https://codeload.github.com/$repo/zip/refs/heads/$ref"
+    "https://codeload.github.com/$repo/zip/$ref"
 }
 
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("orchestrate-" + [guid]::NewGuid())

@@ -23,9 +23,9 @@ delegate.
    directs, including the default-off flags for test writes and
    build/serve commands.
 3. Spawn only the subagents selected by the manager procedure.
-   Implementation workers are isolated automatically; treat other
-   subagents as shared unless the runtime says otherwise. Respect the
-   configured concurrency, deadline, wait, retry, and correction limits.
+   Use `fork_turns: "none"` for each, and treat them all as sharing this
+   checkout and this session's permissions. Respect the configured
+   concurrency, deadline, wait, retry, and correction limits.
 4. Permission questions the workflow raises (destructive Git, external
    mutations, default-off overrides) go to the user directly; delegates
    never self-approve.
@@ -41,7 +41,7 @@ delegate.
   `{{CODEX_DIR}}/orchestrator-spec/verify-install.py {{CODEX_DIR}}` with the
   first of `python3`, `python`, `py -3` that runs. If it fails, report what
   it names and ask whether to continue or run `/orchestrate-sync` first --
-  a delegate that silently lost a server is cheaper to catch here than three
+  a broken delegate config is cheaper to catch here than three
   steps into a workflow. Once per session is enough: nothing between two
   `/orchestrate` runs in the same session moves what it checks, so skip it
   if you already ran it here. Skip it too if no Python is available.

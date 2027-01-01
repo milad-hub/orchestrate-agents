@@ -19,7 +19,8 @@ User task
 The manager discovers whatever tools, skills, agents, and MCP servers are
 actually available in the current session and routes them to the right
 delegate for each subtask — it never assumes a fixed toolset. Read-only
-research runs in parallel; worker writes are worktree-isolated and all
+research runs in parallel; on Claude Code worker writes are worktree-isolated,
+on Codex workers edit your checkout directly; all
 writes are scoped and reviewed; a validator checks the result; an
 independent judge reviews both the work and the manager's own process
 before anything is reported done.
@@ -31,7 +32,8 @@ before anything is reported done.
   `PATH` (the installer checks versions but doesn't require either to
   run at install time).
 - bash (macOS/Linux/WSL/git-bash) **or** PowerShell 5.1+ (Windows).
-- `git` on `PATH` — implementation workers run in isolated worktrees.
+- `git` on `PATH` — Claude Code workers run in isolated worktrees, and both
+  platforms review changes through Git.
 - `python3` (3.7+) on `PATH` — `verify-install.py` and the settings UI.
   Without it `/orchestrate-sync` falls back to checking by hand.
 - No package to install — this bundle is plain markdown, JSON, and (for
@@ -120,7 +122,15 @@ skills, spec, README — is replaced; that is what upgrading means. Your
 permission flags and capability deny list `/orchestrate-sync` reconciled
 for your machine, and the installer says so when it keeps it.
 
-Agent `tools:` allowlists and Codex `mcp_servers` maps *are* regenerated, on
+Documents you edited or added under `orchestrator-spec/knowledge/` are kept
+too, and the index is rebuilt to include them. The installer compares each
+file with the hash it recorded in `knowledge-hashes.txt`, and lists the ones
+it kept. An install from before that file existed has nothing to compare
+with, so any document that differs from the new release is kept; delete a
+listed file and reinstall to take the release's version. Uninstalling still
+removes the whole directory.
+
+Agent `tools:` allowlists *are* regenerated, on
 purpose: re-deriving them against your current plugins and servers is
 `/orchestrate-sync`'s job, and carrying a stale allowlist forward would
 resurrect entries for things that have since disappeared. So run
@@ -336,7 +346,7 @@ runs on that session's model. Codex delegates ship with no model pinned
 and inherit the Codex session model.)
 
 Everything else (parallelism limits, permission policy, worktree
-isolation, correction-loop limits) ships as fixed, safe defaults — see
+isolation on Claude Code, correction-loop limits) ships as fixed, safe defaults — see
 the installed `README-orchestration.md` for the full rationale.
 
 **Required next step:** open a session and run
@@ -347,11 +357,11 @@ the installed `README-orchestration.md` for the full rationale.
 
 This bundle ships with **no assumptions** about what's installed on your
 machine — no plugins, no MCP servers, no failed/disabled capabilities are
-pre-baked in, and every Codex subagent ships with an empty `mcp_servers`
-map (table). `/orchestrate-sync` inspects *your* live installation once and
-reconciles the delegate agents' tool allowlists (Claude) or `mcp_servers`
-tables (Codex) and the capability deny-list accordingly. The system works
-before you run it too, just conservatively.
+pre-baked in. `/orchestrate-sync` inspects *your* live installation once and
+reconciles the delegate agents' tool allowlists (Claude) and the capability
+deny-list accordingly. The system works before you run it too, just
+conservatively. Codex gives every subagent the session's own permissions and
+MCP servers; a role file cannot narrow them.
 
 ## Use it
 

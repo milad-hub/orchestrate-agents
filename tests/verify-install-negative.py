@@ -80,9 +80,6 @@ CLAUDE_CASES = [
 ]
 
 CODEX_CASES = [
-    ("read-only researcher given workspace-write",
-     "agents/codebase-researcher.toml", 'sandbox_mode = "read-only"',
-     'sandbox_mode = "workspace-write"', "sandbox_mode"),
     ("judge effort disagrees between toml and json",
      "agents/result-judge.toml", 'model_reasoning_effort = "medium"',
      'model_reasoning_effort = "low"', "reasoning effort disagrees"),
@@ -95,12 +92,10 @@ CODEX_CASES = [
     ("blessed prompt body edited",
      "agents/test-validator.toml", "## Validation rules",
      "## Validation guidelines", "prompt body changed"),
-    ("changing mcp_servers does not trip the hash",
-     "agents/codebase-researcher.toml", "mcp_servers = {}",
-     "mcp_servers = { placeholder = {} }", None),
-    # Codex grants writes through the sandbox rather than a tool allowlist, but
-    # the declaration must agree with it just the same.
-    ("worker declares it writes nothing while sandboxed for writes",
+    ("sandbox_mode, which Codex ignores, is not certified",
+     "agents/codebase-researcher.toml", 'sandbox_mode = "read-only"',
+     'sandbox_mode = "workspace-write"', None),
+    ("worker declares it writes nothing",
      "agents/implementation-worker.toml", "- **Writes**: assigned source files.",
      "- **Writes**: none.", "declaration is what dispatch trusts"),
 ]

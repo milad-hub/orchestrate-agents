@@ -28,9 +28,10 @@ correction loop, and returns one consolidated answer.
 
 ## Why it is built this way
 
-Delegates are constrained by the harness — tool allowlists, permission policy, worktree
-isolation — rather than by their prompts, because a prompt is a request and a permission
-is a guarantee. Everything a user can configure exists in more than one file, and
+Where the harness can constrain a delegate, it does: on Claude Code through tool
+allowlists and worktree isolation, because a prompt is a request and a permission is a
+guarantee. Codex offers neither per delegate, so there the limits are prompts plus the
+manager's review. Everything a user can configure exists in more than one file, and
 `verify-install.py` is what proves those copies still agree.
 
 ## Where things live

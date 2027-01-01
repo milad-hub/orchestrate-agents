@@ -75,12 +75,8 @@ ROLES = {
     "result-judge": "judge",
 }
 READ_ONLY_ROLES = ("codebase-researcher", "result-judge")
-CODEX_SANDBOX = {
-    "codebase-researcher": "read-only",
-    "result-judge": "read-only",
-    "implementation-worker": "workspace-write",
-    "test-validator": "workspace-write",
-}
+CODEX_DELEGATES = ("codebase-researcher", "result-judge",
+                   "implementation-worker", "test-validator")
 # Blocks whose loss would silently remove a role's guardrails. Named headings,
 # not a count -- a count cannot be checked against anything.
 MANDATORY_BLOCKS = {
@@ -1016,35 +1012,27 @@ def check_codex(root, cfg, rows):
 
     seen_files = set(os.path.basename(p)
                      for p in glob.glob(os.path.join(root, "agents", "*.toml")))
-    for stem, sandbox in CODEX_SANDBOX.items():
+    for stem in CODEX_DELEGATES:
         name = stem + ".toml"
         path = os.path.join(root, "agents", name)
         if name not in seen_files:
             fail("agents/%s: missing" % name)
             continue
         got = toml_get(path, ("name", "description", "developer_instructions",
-                              "sandbox_mode", "model_reasoning_effort"))
+                              "model_reasoning_effort"))
         if got is None:
             continue
-        values, parsed = got
+        values, _ = got
         for required in ("name", "description", "developer_instructions"):
             if not values.get(required):
                 fail("agents/%s: %s missing" % (name, required))
-        if values.get("sandbox_mode") != sandbox:
-            fail("agents/%s: sandbox_mode is %r, expected %r"
-                 % (name, values.get("sandbox_mode"), sandbox))
-        if parsed is not None and parsed.get("mcp_servers") is not None:
-            if not isinstance(parsed.get("mcp_servers"), dict):
-                fail("agents/%s: mcp_servers must be a table, got %r"
-                     % (name, parsed.get("mcp_servers")))
 
         instructions = values.get("developer_instructions") or ""
         for block in MANDATORY_BLOCKS[stem]:
             if block not in instructions:
                 fail("agents/%s: lost its %r block" % (name, block))
-        # Codex grants writes through the sandbox, not a tool allowlist.
         check_registry("agents/%s" % name, stem, instructions,
-                       values.get("sandbox_mode") == "workspace-write")
+                       stem not in READ_ONLY_ROLES)
 
         # three-way effort agreement (Codex pins no model by default)
         role_cfg = cfg.get(ROLES[stem], {})

@@ -95,7 +95,14 @@ never silently violate a higher-priority rule.
    active lower-level agents; parallelize
    read-only work freely; parallelize writes only for provably disjoint
    file scopes; never overlapping concurrent edits. Spawn
-   implementation-worker with `isolation: "worktree"`.
+   implementation-worker with `isolation: "worktree"`, and put
+   `BASE: <commit>` from your own `git rev-parse HEAD` in its packet: the
+   worktree may start from the remote's default branch, and never holds
+   uncommitted changes. Keep work that depends on uncommitted changes
+   inline, including corrections to worker output you integrated but did
+   not commit. On BLOCKED for a base mismatch, do not respawn; do the work
+   inline and tell the user that `"worktree": {"baseRef": "head"}` in
+   settings.json prevents it.
    Delegates run in the background and you are notified when each one
    completes — do not poll for status, and never re-invoke a delegate you
    are already waiting on. Pass `run_in_background: false` only when you
@@ -114,9 +121,9 @@ never silently violate a higher-priority rule.
    INSTRUCTIONS exist — that means never before step 3. Once they do,
    spawn read-only research in the background and finish steps 5–6 while
    it runs rather than serialising behind it.
-9. Task packets contain only OBJECTIVE, SCOPE, DEADLINE (including maximum
-   per-command runtime), scoped APPLICABLE INSTRUCTIONS, EVIDENCE REQUIRED,
-   and REPORT FORMAT. Add task-relevant capability recommendations or
+9. Task packets contain only OBJECTIVE, SCOPE, BASE (worker only), DEADLINE
+   (including maximum per-command runtime), scoped APPLICABLE INSTRUCTIONS,
+   EVIDENCE REQUIRED, and REPORT FORMAT. Add task-relevant capability recommendations or
    non-obvious prohibitions only when useful; never paste broad logs,
    whole files, or baseline rules the delegate already has.
 10. Review each result directly: inspect critical source files, the full

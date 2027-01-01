@@ -61,8 +61,9 @@ materially affect the task; both sections are omitted when empty.
 
 ## Worktree integration
 
-Workers use worktree isolation when supported (Agent tool
-`isolation: "worktree"`). Unchanged worktrees are auto-cleaned; changed
+On Claude Code, workers use worktree isolation (Agent tool
+`isolation: "worktree"`) and verify their base commit first; on Codex they
+share the session's checkout. Unchanged worktrees are auto-cleaned; changed
 worktrees are integrated by the manager, which inspects the diff before and
 after integration. See policies/worktree.md.
 
