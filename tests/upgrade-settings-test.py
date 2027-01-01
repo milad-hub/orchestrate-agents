@@ -50,16 +50,18 @@ def refuses_extra_lines(ui, claude):
     config = os.path.join(claude, "orchestration.json")
     agent = os.path.join(claude, "agents", "implementation-worker.md")
     kept, before = ui.read_text(config), ui.read_text(agent)
-    ui.write_text(config, kept.replace('"opus"', '"opus\\nhooks: x"', 1))
-    try:
-        ui.reapply_settings(claude, False)
-    except ValueError:
-        if ui.read_text(agent) == before:
-            return True
-    finally:
-        ui.write_text(config, kept)
-    print("FAIL: a model with a line break was written into an agent file")
-    return False
+    for model in ("opus\\nhooks: x", "opus\\\\nhooks:\\\\tx"):
+        ui.write_text(config, kept.replace('"opus"', '"%s"' % model, 1))
+        try:
+            ui.reapply_settings(claude, False)
+        except ValueError:
+            pass
+        finally:
+            ui.write_text(config, kept)
+        if ui.read_text(agent) != before:
+            print("FAIL: the model %s was written into an agent file" % model)
+            return False
+    return True
 
 
 if __name__ == "__main__":

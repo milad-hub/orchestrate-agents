@@ -468,7 +468,7 @@ check_target() {
   BUNDLE_ENTRIES=()
   add_bundle_entries "$@"
   for p in "${BUNDLE_ENTRIES[@]}"; do
-    if [ -e "$p" ] && [ "$p" != "$dir/orchestration.json" ]; then foreign+=("$p"); fi
+    if [ -e "$p" ]; then foreign+=("$p"); fi
   done
 }
 if $WANT_CLAUDE; then
@@ -496,6 +496,11 @@ if [ -n "$existing" ]; then
     echo "Aborted -- nothing was changed."
     exit 0
   fi
+fi
+if [ ${#foreign[@]} -gt 0 ]; then
+  for p in "${foreign[@]}"; do
+    case "$p" in */orchestration.json) rm -f "$p" ;; esac
+  done
 fi
 
 # ---- 4. workflow toggles -------------------------------------------------

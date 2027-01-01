@@ -47,7 +47,9 @@ project.
 
 If the bundle is not installed but **files of the same names are there**, such
 as your own `agents/test-validator.md`, the installer lists them and asks
-before it overwrites anything. The answer is no unless you say yes.
+before it overwrites anything. The answer is no unless you say yes. An
+`orchestration.json` found there is replaced as well, not used: a project you
+cloned could bring one that allows more than the shipped settings.
 
 The bootstrap scripts download this repository's archive into a temporary
 directory, run the installer from it and delete the directory afterwards.
@@ -102,7 +104,8 @@ skills, spec, README — is replaced; that is what upgrading means. Your
 permission flags and capability deny list `/orchestrate-sync` reconciled
 for your machine, and the installer says so when it keeps it. It then writes
 your models, effort and test-write permission into the new agent files, and
-keeps a model you pinned in a Codex role file. Kept settings win over
+keeps a model you pinned in a Codex role file. When test-file writes are on, it
+says that the validator gets `Edit` and `Write`. Kept settings win over
 `ORCH_ALLOW_TEST_WRITES` and `ORCH_ALLOW_BUILD_SERVE`, which only matter for a
 first install. This step needs Python. Without it the installer warns that the
 agents have the shipped models, and prints the command to run later.

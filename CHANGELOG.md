@@ -37,4 +37,5 @@ Fixed:
 
 Security:
 
+- A first install no longer uses an `orchestration.json` that is already in the folder. Before, a cloned project could bring one that allows more than the shipped settings.
 - The installers run their Python programs only from the bundle, never from the folder they install into. Before, a prepared project folder could run its own code during an upgrade or when opening the settings page.

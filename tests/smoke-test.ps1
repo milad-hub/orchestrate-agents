@@ -642,13 +642,18 @@ foreach ($file in @($ownAgent, $ownSkill)) {
     New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
     [System.IO.File]::WriteAllText($file, "mine")
 }
+$ownConfig = Join-Path $proj ".claude\orchestration.json"
+$prepared = (Get-Content -Raw (Join-Path $RepoRoot "templates\orchestrator-spec\orchestration.template.json")) -replace '\{\{[A-Z_]*\}\}', 'true'
+[System.IO.File]::WriteAllText($ownConfig, $prepared)
 $rc = Invoke-Install "claude" $proj
 $report = Get-Content -Raw (Join-Path $env:TEMP "orch_smoke_install_out.txt")
 if (($rc -eq 1) -and
     ([System.IO.File]::ReadAllText($ownAgent) -ceq "mine") -and
     ([System.IO.File]::ReadAllText($ownSkill) -ceq "mine") -and
+    ([System.IO.File]::ReadAllText($ownConfig) -ceq $prepared) -and
     -not (Test-Path (Join-Path $proj ".claude\orchestrator-spec")) -and
-    ($report -match "test-validator\.md") -and ($report -match "skills\\orchestrate")) {
+    ($report -match "test-validator\.md") -and ($report -match "skills\\orchestrate") -and
+    ($report -match "orchestration\.json")) {
     Test-Pass "own files: listed, unchanged, nothing installed"
 } else {
     Test-Fail "own files: exit $rc, or overwritten without a yes"
@@ -658,6 +663,12 @@ $rc = Invoke-Install "claude" $proj
 Remove-Item Env:\ORCH_OVERWRITE -ErrorAction SilentlyContinue
 if ($rc -eq 0) {
     Test-Verify (Join-Path $proj ".claude") "own files replaced after a yes"
+    if (([System.IO.File]::ReadAllText($ownConfig) -match '"allowTestWrites": true') -or
+        ([System.IO.File]::ReadAllText($ownAgent) -match '(?m)^tools:.*Edit')) {
+        Test-Fail "own files: settings this bundle did not write were used"
+    } else {
+        Test-Pass "own files: settings this bundle did not write are replaced, not used"
+    }
 } else {
     Test-Fail "own files: install after a yes failed"
 }

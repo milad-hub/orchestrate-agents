@@ -567,20 +567,31 @@ PROJ="$SCRATCH/own-files"
 mkdir -p "$PROJ/.claude/agents" "$PROJ/.claude/skills/orchestrate"
 echo "mine" > "$PROJ/.claude/agents/test-validator.md"
 echo "mine" > "$PROJ/.claude/skills/orchestrate/SKILL.md"
+sed 's/{{[A-Z_]*}}/true/' "$REPO_ROOT/templates/orchestrator-spec/orchestration.template.json" \
+  > "$PROJ/.claude/orchestration.json"
+cp "$PROJ/.claude/orchestration.json" "$PROJ/prepared.json"
 run_install claude "$PROJ"
 rc=$?
 if [ $rc -eq 1 ] &&
    [ "$(cat "$PROJ/.claude/agents/test-validator.md")" = "mine" ] &&
    [ "$(cat "$PROJ/.claude/skills/orchestrate/SKILL.md")" = "mine" ] &&
+   cmp -s "$PROJ/.claude/orchestration.json" "$PROJ/prepared.json" &&
    [ ! -e "$PROJ/.claude/orchestrator-spec" ] &&
    grep -q "agents/test-validator.md" /tmp/smoke_install_out &&
-   grep -q "skills/orchestrate" /tmp/smoke_install_out; then
+   grep -q "skills/orchestrate" /tmp/smoke_install_out &&
+   grep -q "orchestration.json" /tmp/smoke_install_out; then
   pass "own files: listed, unchanged, nothing installed"
 else
   fail "own files: exit $rc, or overwritten without a yes: $(cat /tmp/smoke_install_out)"
 fi
 if run_install claude "$PROJ" ORCH_OVERWRITE=y; then
   check_verify "$PROJ/.claude" "own files replaced after a yes"
+  if grep -q '"allowTestWrites": true' "$PROJ/.claude/orchestration.json" ||
+     grep -q '^tools:.*Edit' "$PROJ/.claude/agents/test-validator.md"; then
+    fail "own files: settings this bundle did not write were used"
+  else
+    pass "own files: settings this bundle did not write are replaced, not used"
+  fi
 else
   fail "own files: install after a yes failed: $(cat /tmp/smoke_install_out)"
 fi

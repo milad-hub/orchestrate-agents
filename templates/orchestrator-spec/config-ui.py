@@ -640,7 +640,7 @@ def set_frontmatter(path, key, value, batch=None):
     text = batch.read(path) if batch else read_text(path)
     pattern = re.compile(r"(?m)^%s:[ \t]*.*$" % re.escape(key))
     if pattern.search(text):
-        updated = pattern.sub("%s: %s" % (key, value), text, count=1)
+        updated = pattern.sub(lambda m: "%s: %s" % (key, value), text, count=1)
         if batch:
             batch.write(path, updated)
         else:
@@ -651,7 +651,8 @@ def set_toml_key(path, key, value, batch=None):
     text = batch.read(path) if batch else read_text(path)
     pattern = re.compile(r'(?m)^%s[ \t]*=[ \t]*".*"[ \t]*$' % re.escape(key))
     if pattern.search(text):
-        updated = pattern.sub('%s = "%s"' % (key, value), text, count=1)
+        updated = pattern.sub(lambda m: '%s = "%s"' % (key, value), text,
+                              count=1)
         if batch:
             batch.write(path, updated)
         else:
@@ -715,6 +716,9 @@ def carry_model_pin(root, stem, previous, batch):
                                  batch.read(path), count=1))
 
 
+PLAIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*")
+
+
 def reapply_settings(root, is_codex, previous=None):
     batch = Batch(root)
     attrs = ("desiredEffort",) if is_codex else ("model", "desiredEffort")
@@ -725,16 +729,18 @@ def reapply_settings(root, is_codex, previous=None):
             value = dig(batch.json, "%s.%s" % (key, attr))
             if not value:
                 continue
-            if not re.fullmatch(r"\S+", str(value)):
-                raise ValueError("%s.%s is not one word: %r" % (key, attr, value))
+            if not PLAIN_NAME.fullmatch(str(value)):
+                raise ValueError("%s.%s is not a plain name: %r"
+                                 % (key, attr, value))
             write_role(root, is_codex, key, attr, value, batch=batch)
         if is_codex and previous:
             carry_model_pin(root, stem, previous, batch)
+    widened = (not is_codex
+               and dig(batch.json, "validator.allowTestWrites") is True)
     if not is_codex:
-        set_validator_write_tools(
-            root, bool(dig(batch.json, "validator.allowTestWrites")),
-            batch=batch)
+        set_validator_write_tools(root, widened, batch=batch)
     batch.flush_files()
+    return widened
 
 
 def apply_setting(root, is_codex, fid, value, batch=None):
@@ -2121,8 +2127,10 @@ def main(argv=None):
     root = os.path.abspath(args.dir)
     if args.reapply:
         try:
-            reapply_settings(root, os.path.basename(root) == ".codex",
-                             args.previous)
+            if reapply_settings(root, os.path.basename(root) == ".codex",
+                                args.previous):
+                print("Your orchestration.json allows test-file writes, so "
+                      "test-validator gets Edit and Write.")
         except (OSError, ValueError) as exc:
             print("Could not apply orchestration.json: %s" % exc)
             return 1

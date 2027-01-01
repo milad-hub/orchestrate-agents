@@ -445,8 +445,7 @@ foreach ($target in @(@{ Dir = $TargetClaudeDir; Entries = $claudeEntries },
     if (Test-Path (Join-Path $target.Dir "agents\task-orchestrator.md")) {
         $existing += $target.Dir
     } else {
-        $config = Join-Path $target.Dir "orchestration.json"
-        $foreign += @($target.Entries | Where-Object { (Test-Path -LiteralPath $_) -and $_ -ne $config })
+        $foreign += @($target.Entries | Where-Object { Test-Path -LiteralPath $_ })
     }
 }
 if ($foreign.Count -gt 0) {
@@ -468,6 +467,9 @@ if ($existing.Count -gt 0) {
         Write-Host "Aborted -- nothing was changed."
         exit 0
     }
+}
+foreach ($p in $foreign) {
+    if ((Split-Path $p -Leaf) -eq "orchestration.json") { Remove-Item -LiteralPath $p -Force }
 }
 
 # ---- 4. workflow toggles -----------------------------------------------------
