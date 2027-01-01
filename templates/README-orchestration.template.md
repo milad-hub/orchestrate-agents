@@ -14,7 +14,7 @@ User task
     → codebase-researcher (haiku, low, read-only)   ─┐ ≤1 parallel
     → implementation-worker (haiku, medium, worktree)          ─┤ agent,
     → test-validator (haiku, low, test-writes only)   ─┘ disjoint edits
-  → result-judge (haiku, medium, read-only, independent — complex/high-risk or on request)
+  → result-judge (haiku, medium, read-only, independent — off by default)
   → correction loop (0 cycles by default)
   → one consolidated final response
 ```

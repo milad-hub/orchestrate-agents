@@ -18,12 +18,14 @@ agents, so the manager must run there. The session then executes the manager pro
 - dynamic capability discovery; instruction-hierarchy discovery; project command
   discovery; repository profile; knowledge assembly, ranked and budgeted;
 - define acceptance criteria; delegate only when useful;
-- ≤ 4 parallel lower-level agents; no overlapping edits;
+- at most `workflow.maximumParallelWorkers` parallel lower-level agents
+  (default 1); no overlapping edits;
 - bounded per-role deadlines, bounded wait slices, close-on-timeout with
   at most `workflow.maximumAgentRetries` retries (default 0), and cleanup
   of unfinished tracked agents after an interrupted run;
-- manager review and validation required; independent judge only for
-  complex/high-risk work or explicit requests; ≤ 2 judge correction cycles;
+- manager review and validation required; independent judge as
+  `workflow.judgePolicy` says (default `never`); at most
+  `workflow.maximumCorrectionCycles` correction cycles (default 0);
 - one consolidated final report relayed to the user.
 
 ## Frontmatter

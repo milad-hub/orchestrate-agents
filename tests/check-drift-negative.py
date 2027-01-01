@@ -86,6 +86,14 @@ results = [
          CODEX_RUN_SKILL,
          lambda t: t.replace("## Notes", "## Caveats", 1),
          "orchestrate heading"),
+    case("the sync skill naming another default model is rejected",
+         WORKER, lambda t: t.replace("model: haiku", "model: opus", 1),
+         "does not list the shipped defaults"),
+    case("the Codex sync skill naming another default effort is rejected",
+         CODEX_UPDATE_SKILL,
+         lambda t: t.replace("| test-validator | low |",
+                             "| test-validator | high |", 1),
+         "does not list the shipped defaults"),
     # docs/ explains the spec instead of restating it, so a page pointing at a
     # file that moved has silently stopped describing anything -- and nothing
     # else fails when documentation goes stale.

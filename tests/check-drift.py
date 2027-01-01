@@ -150,6 +150,21 @@ for name, (claude_path, codex_path) in PAIRS.items():
         check_step_order(claude_path, claude)
         check_step_order(codex_path, codex)
 
+for name, (claude_path, codex_path) in AGENT_PAIRS.items():
+    for path, sync_path, keys in (
+            (claude_path, SKILL_PAIRS["orchestrate-sync"][0],
+             ("model", "effort")),
+            (codex_path, SKILL_PAIRS["orchestrate-sync"][1],
+             ("model_reasoning_effort",))):
+        shipped = [re.search(r'(?m)^%s\s*[:=]\s*"?([a-z]+)' % key, read(path))
+                   for key in keys]
+        if not all(shipped):
+            continue
+        row = "| %s | %s |" % (name, " | ".join(m.group(1) for m in shipped))
+        if row not in read(sync_path):
+            failures.append("%s does not list the shipped defaults %r"
+                            % (sync_path, row))
+
 vocab = canonical_vocab()
 for name, (claude_path, codex_path) in AGENT_PAIRS.items():
     if name not in vocab:

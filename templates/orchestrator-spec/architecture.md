@@ -26,12 +26,14 @@
    after workers when independent validation is useful. Judge runs last.
 5. Manager reviews every result directly against repository evidence.
 6. Judge issues APPROVE / APPROVE_WITH_NOTES / REJECT / INCONCLUSIVE.
-7. On REJECT: correction loop (policies/correction-loop.md), max 2 cycles.
+7. On REJECT: correction loop (policies/correction-loop.md), at most
+   `workflow.maximumCorrectionCycles` cycles (default 0).
 8. Manager returns one consolidated final response.
 
 ## Dependency ordering & parallelism
 
-- Max 4 concurrently active lower-level agents.
+- At most `workflow.maximumParallelWorkers` concurrently active lower-level
+  agents (default 1).
 - Read-only tasks (research, validation planning) may run in parallel.
 - Write tasks parallelize only when file scopes are provably disjoint;
   overlapping concurrent edits are forbidden.
