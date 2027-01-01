@@ -75,7 +75,7 @@ cd orchestrate-agents
 ./install.sh
 ```
 
-On Windows, the last line is `.\install.ps1`.
+On Windows, the last line is `.\install.ps1`. If Windows says that running scripts is disabled, use `powershell -ExecutionPolicy Bypass -File .\install.ps1`, which allows it for this one run.
 
 To upgrade, run the installer again, then `/orchestrate-sync`. Your settings and the knowledge files you edited are kept. Details and scripted installs: [docs/installing.md](docs/installing.md).
 
