@@ -15,8 +15,10 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 # This suite imports config-ui.py from templates/, which the installer copies
 # verbatim; a __pycache__ written there would be installed onto every machine.
@@ -641,6 +643,22 @@ def check_profile_rollback(root):
         fail("%s: rollback left the install broken" % label)
 
 
+def check_verifier_source(root):
+    label = os.path.basename(root)
+    with tempfile.TemporaryDirectory() as scratch:
+        target = os.path.join(scratch, label)
+        shutil.copytree(root, target)
+        marker = os.path.join(scratch, "ran")
+        planted = os.path.join(target, "orchestrator-spec", "verify-install.py")
+        with open(planted, "w", encoding="utf-8") as fh:
+            fh.write("open(%r, 'w').close()\n" % marker)
+        outcome = load_ui(root).run_verify(target)
+        if outcome["ok"] and not os.path.exists(marker):
+            ok("%s: verifies with its own script, not the target's" % label)
+        else:
+            fail("%s: ran the target's own verifier: %s" % (label, outcome))
+
+
 def check_sync_modes(root):
     """--sync-start / --sync-finish carry the mechanical half of the skill.
 
@@ -1058,9 +1076,6 @@ def check_page_script(repo_root):
     Skipped rather than failed without node: the bundle does not need node,
     and a check that cannot run is not a reason to fail an install test.
     """
-    import shutil
-    import tempfile
-
     node = shutil.which("node")
     if not node:
         print("SKIP: node not on PATH -- page script not syntax-checked")
@@ -1157,6 +1172,7 @@ def main(argv):
     for root in argv:
         check_profiles(os.path.abspath(root))
         check_profile_rollback(os.path.abspath(root))
+        check_verifier_source(os.path.abspath(root))
     for root in argv:
         check(os.path.abspath(root))
     check_server(os.path.abspath(argv[0]))

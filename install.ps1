@@ -237,7 +237,7 @@ if (-not $NonInteractive -and -not $Uninstall -and $ExistingDirs.Count -gt 0) {
         }
         # config-ui.py finds the sibling target itself, so either copy shows
         # both tabs.
-        & $pyBin -I (Join-Path $ExistingDirs[0] "orchestrator-spec\config-ui.py")
+        & $pyBin -I (Join-Path $Templates "orchestrator-spec\config-ui.py") --dir $ExistingDirs[0]
         exit $LASTEXITCODE
     } elseif ($menuIdx -eq 2) {
         $Uninstall = $true

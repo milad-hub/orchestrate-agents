@@ -291,7 +291,7 @@ if [ "${ORCH_NONINTERACTIVE:-0}" != "1" ] && ! $UNINSTALL &&
       fi
       # config-ui.py finds the sibling target itself, so either copy shows
       # both tabs.
-      exec "$PY_BIN" -I "${EXISTING_DIRS[0]}/orchestrator-spec/config-ui.py"
+      exec "$PY_BIN" -I "$TEMPLATES/orchestrator-spec/config-ui.py" --dir "${EXISTING_DIRS[0]}"
       ;;
     2) UNINSTALL=true; VERB="Uninstall" ;;
   esac
