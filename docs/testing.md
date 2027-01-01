@@ -36,7 +36,8 @@ which is worse than the drift it prevents.
 
 **check-drift.py** — compares the platform trees structurally: heading layout,
 numbered-step counts, status vocabulary derived from `policies/reporting.md`.
-Also checks that documentation names spec files that exist.
+Also checks that documentation names spec files that exist, and that the
+defaults listed in `/orchestrate-sync` are the ones that ship.
 
 Structural, not phrase-matching: it catches a section added to one tree and not
 the other, which is the realistic failure. It cannot see a rule both trees drop

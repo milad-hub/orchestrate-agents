@@ -119,11 +119,11 @@ content that hasn't drifted.
 
   | Role | Model | Effort | Rationale |
   |---|---|---|---|
-  | task-orchestrator | opus | high | accountable for the result; only binds under `claude --agent task-orchestrator` -- `/orchestrate` runs on the session's model |
-  | codebase-researcher | haiku | medium | reads and reports; does not author code |
-  | implementation-worker | sonnet | medium | authors production code -- a weak model here is paid back in correction cycles |
-  | test-validator | haiku | medium | runs commands and classifies output |
-  | result-judge | sonnet | high | independent review of both the work and the manager |
+  | task-orchestrator | sonnet | medium | accountable for the result; only binds under `claude --agent task-orchestrator` -- `/orchestrate` runs on the session's model |
+  | codebase-researcher | haiku | low | reads and reports; does not author code |
+  | implementation-worker | haiku | medium | authors production code -- the first role to strengthen when its work keeps needing corrections |
+  | test-validator | haiku | low | runs commands and classifies output |
+  | result-judge | haiku | medium | independent review of both the work and the manager |
 
 - Test-file writes and build/serve commands ship OFF and the installer no
   longer asks. Change them **only when the user asks**, and change them
@@ -134,8 +134,8 @@ content that hasn't drifted.
   writes -- the `Edit, Write` entries in test-validator's `tools:`
   allowlist, which is what actually enforces it. Step 4's verifier fails
   if these disagree, so never leave them half-done.
-- Never touch: workflow limits (max 4 parallel, max 2 correction cycles),
-  permission policy (balanced, no bypassPermissions), memory settings,
+- Never touch: workflow limits (`maximumParallelWorkers`,
+  `maximumCorrectionCycles`), permission policy (balanced, no bypassPermissions), memory settings,
   `defaultGlobalAgent: false` -- these are user decisions, not discovery
   outputs. If the installation seems to demand a change here, stop and ask
   instead of changing it silently.

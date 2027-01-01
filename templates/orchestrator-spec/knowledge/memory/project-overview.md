@@ -16,9 +16,10 @@ runtime to start and no package to install.
 
 A task arrives through `/orchestrate` or by launching the manager agent directly. The
 manager classifies the task, discovers what the current session actually has available,
-plans, delegates to at most four parallel lower-level agents, reviews every result
-against repository evidence, submits the work to an independent judge, runs a bounded
-correction loop, and returns one consolidated answer.
+plans, delegates to lower-level agents, reviews every result against repository
+evidence, and returns one consolidated answer. The settings decide how many agents run
+at once, whether an independent judge reviews the work, and how many correction cycles
+follow a rejection. Shipped: one agent, no judge, no cycles.
 
 ## What it is not
 

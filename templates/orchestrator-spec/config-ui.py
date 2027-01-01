@@ -263,9 +263,9 @@ def build_fields(is_codex):
                      "where it stops.", "int", min=1, max=50))
     out.append(field("knowledge.maximumCharacters", cat, "Character budget",
                      "The other half of the budget: characters of knowledge "
-                     "text per run. The documents that ship total well under "
-                     "the default, so this only bites once a repository adds "
-                     "its own or you lower it deliberately.",
+                     "text per run. Together the documents that ship are "
+                     "larger than the default, so ranking decides which ones "
+                     "reach a run.",
                      "int", min=2000, max=200000))
     out.append(field("knowledge.rankingPolicy", cat, "Ranking policy",
                      "Which documents win when the budget cannot take them "
