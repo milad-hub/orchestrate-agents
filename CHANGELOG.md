@@ -1,0 +1,26 @@
+# Changelog
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There are no numbered versions yet: the installer always takes the latest state of `main`.
+
+## [Unreleased]
+
+Added:
+
+- Tests on Linux, macOS and Windows for every change, a code scan, and guides for contributing and reporting security problems.
+- Pictures of the settings page, and own pages for [settings](docs/settings.md) and for [installing and upgrading](docs/installing.md).
+
+Changed:
+
+- Upgrading keeps the knowledge files you edited or added, and lists them. Before, they were overwritten.
+- The README describes the default setup as it is: one worker, with no separate researcher, validator or judge.
+
+Fixed:
+
+- `./install.sh` from a clone starts on macOS and Linux. Before, it was not marked as executable.
+- On Windows PowerShell 5.1, special characters in the installed files are no longer garbled.
+- The installers can take another branch or a tag with `ORCH_REF`.
+- The documentation no longer says that Codex agents are isolated or limited by their role. They share your checkout and have the permissions of your session.
+
+Security:
+
+- The installers run their Python programs only from the bundle, never from the folder they install into. Before, a prepared project folder could run its own code during an upgrade or when opening the settings page.
