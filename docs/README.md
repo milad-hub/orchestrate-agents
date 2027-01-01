@@ -1,11 +1,17 @@
 # Documentation
 
-These pages explain how the bundle is built and how to extend it. They are for
-someone changing `orchestrate-agents` itself.
+To *use* the bundle, start with the top-level [README](../README.md), then:
 
-If you only want to *use* it, read the top-level [README](../README.md) and the
-`README-orchestration.md` that the installer places next to your install —
-that one documents the system you actually have, with your settings in it.
+| Page | Subject |
+|---|---|
+| [installing.md](installing.md) | What the installer asks, upgrading, scripted installs, removing |
+| [settings.md](settings.md) | The settings page, its profiles, backup and restore |
+
+The installer also places a `README-orchestration.md` next to your install. It
+documents the system you have, with your settings in it.
+
+The other pages explain how the bundle is built and how to extend it. They are
+for someone changing `orchestrate-agents` itself.
 
 ## The rule these pages follow
 
