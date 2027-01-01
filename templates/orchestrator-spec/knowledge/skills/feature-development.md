@@ -29,9 +29,9 @@ wrong when the change is a pure restructuring with no behavior change; that is
 
 ## Required context
 
-`conventions`, `coding`, `architecture` (rules), `testing`, and `security` when
-the feature touches a trust boundary. `project-overview` and the repository's
-own `domain` and `business-rules` when either is populated.
+`coding`, `architecture`, `testing`, and `security` when the feature touches a
+trust boundary. The repository's own conventions, and its `domain` and
+`business-rules` when either is populated.
 
 ## Execution steps
 

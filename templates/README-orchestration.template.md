@@ -57,8 +57,8 @@ effective.
 runs on whatever model and effort that session already uses.
 
 `test-validator` receives `Edit`/`Write` in its `tools:` allowlist only
-when test writes were enabled at install time. With the default off the
-harness withholds them, so the validator cannot write at all.
+when test writes are enabled. With the default off it has no edit tools; that
+its shell commands change no file is a prompt rule (see §6).
 
 `orchestrator-spec/verify-install.py` is the executable definition of this
 install's invariants — including that the allowlist above matches
@@ -210,7 +210,8 @@ asserting one that is not present.
 
 ## 5. Permissions
 
-- Policy: balanced. `bypassPermissions` forbidden everywhere.
+- Policy: balanced. No agent may ask for `bypassPermissions`. The bundle sets
+  no permission mode: delegates run in the mode of your session.
 - Only the manager spawns agents (others lack the Agent tool).
 - Researcher/judge: no Edit/Write in `tools:`; read-only MCP allowlist
   only — no mutating MCP tools reachable.

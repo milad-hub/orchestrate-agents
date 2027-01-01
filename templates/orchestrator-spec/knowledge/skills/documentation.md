@@ -24,7 +24,7 @@ missing one: it gets trusted and acted on, and nothing fails when it lies.
 
 ## Required context
 
-`conventions`, `project-overview`, and the repository's own instruction files.
+The repository's own conventions and instruction files.
 
 ## Execution steps
 

@@ -1,7 +1,7 @@
 ---
 id: architecture
 category: rule
-title: Architectural rules for changes to this bundle and to target repositories
+title: Architecture rules that hold in every repository
 applies: *
 precedence: 45
 ---

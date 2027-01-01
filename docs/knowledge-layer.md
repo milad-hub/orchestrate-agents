@@ -45,10 +45,10 @@ agent frontmatter reads these too, with no YAML dependency.
 
 ## Why identity is category plus id
 
-`memory/architecture.md` describes what the bundle's architecture *is*;
-`rules/architecture.md` constrains what a change to it may do. Same subject,
-different documents. Forcing one to carry a qualified name would make the
-qualifier the only thing distinguishing them, which is a worse name for both.
+`rules/security.md` constrains what any change may do; `skills/security.md` is
+the procedure for a security review. Same subject, different documents. Forcing
+one to carry a qualified name would make the qualifier the only thing
+distinguishing them, which is a worse name for both.
 
 ## What ships empty, and why
 
@@ -67,6 +67,12 @@ run would spend budget explaining how to write a document nobody has written.
 Same reasoning excludes framework rules: `rules/examples/typescript.md` and
 `angular.md` ship excluded from the manifest, demonstrating the applicability
 frontmatter without asserting a stack.
+
+And it excludes documents about the bundle itself. Earlier releases shipped
+five, which told every run that the repository under work "is markdown, JSON and
+TOML" with "no runtime dependency". An upgrade removes them when nobody edited
+them. [retired-knowledge.txt](../templates/retired-knowledge.txt) lists the
+versions it recognizes.
 
 ## Where the documents come from
 

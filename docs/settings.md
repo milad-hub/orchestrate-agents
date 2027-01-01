@@ -93,13 +93,13 @@ rows as not applicable, a typo as unknown.
 
 ## What the page shows, and when
 
-**Nothing is shown until `/orchestrate-sync` has run.** Before that, the tool
-allowlists, MCP routing and capability deny list are the bundle's defaults
-rather than anything derived from your machine, so the tab shows the
-instruction and a *Check again* button instead of settings. A banner over live
-controls would still be asking you to trust the numbers under it. The
-endpoint refuses writes in that state too, so the rule is a guarantee rather
-than a rendering decision.
+**Nothing is shown until `/orchestrate-sync` has run** (`$orchestrate-sync` in
+Codex). Before that, the tool allowlists, MCP routing and capability deny list
+are the bundle's defaults rather than anything derived from your machine, so the
+tab shows the instruction and a *Check again* button instead of settings. A
+banner over live controls would still be asking you to trust the numbers under
+it. The endpoint refuses writes in that state too, so the rule is a guarantee
+rather than a rendering decision.
 
 The two tabs do not offer the same things, because the platforms do not have
 the same settings. Codex runs every subagent on the model of the session that

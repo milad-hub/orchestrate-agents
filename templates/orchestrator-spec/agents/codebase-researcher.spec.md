@@ -29,7 +29,7 @@ and risks; recommend an approach; report exact paths and evidence.
 - Skills: debugging (identification only).
 - Rules: coding, architecture, testing, security. Providers: markdown, git,
   repository-intelligence.
-- Writes: none (tool-enforced).
+- Writes: none. On Claude Code it has no edit tools; Bash is held by the prompt.
 - Inputs: packet with research scope, resolved knowledge, deadline.
 - Outputs: evidence (file:line), risks, recommended approach, unknowns, status.
 

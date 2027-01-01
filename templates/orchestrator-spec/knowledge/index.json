@@ -5,40 +5,10 @@
         "*"
       ],
       "category": "memory",
-      "id": "architecture",
-      "path": "memory/architecture.md",
-      "precedence": 30,
-      "title": "How the bundle is structured and why"
-    },
-    {
-      "applies": [
-        "*"
-      ],
-      "category": "memory",
       "id": "business-rules",
       "path": "memory/business-rules.md",
       "precedence": 60,
       "title": "Business rules of the repository under work"
-    },
-    {
-      "applies": [
-        "*"
-      ],
-      "category": "memory",
-      "id": "conventions",
-      "path": "memory/conventions.md",
-      "precedence": 40,
-      "title": "How work is done in this bundle"
-    },
-    {
-      "applies": [
-        "*"
-      ],
-      "category": "memory",
-      "id": "decisions",
-      "path": "memory/decisions.md",
-      "precedence": 40,
-      "title": "Standing architectural decisions and what they rule out"
     },
     {
       "applies": [
@@ -55,30 +25,10 @@
         "*"
       ],
       "category": "memory",
-      "id": "glossary",
-      "path": "memory/glossary.md",
-      "precedence": 20,
-      "title": "Terms used across the bundle, with their exact meaning here"
-    },
-    {
-      "applies": [
-        "*"
-      ],
-      "category": "memory",
       "id": "integrations",
       "path": "memory/integrations.md",
       "precedence": 60,
       "title": "External systems the repository under work depends on"
-    },
-    {
-      "applies": [
-        "*"
-      ],
-      "category": "memory",
-      "id": "project-overview",
-      "path": "memory/project-overview.md",
-      "precedence": 30,
-      "title": "What the orchestration bundle is and what it is for"
     },
     {
       "applies": [
@@ -128,7 +78,7 @@
       "id": "architecture",
       "path": "rules/architecture.md",
       "precedence": 45,
-      "title": "Architectural rules for changes to this bundle and to target repositories"
+      "title": "Architecture rules that hold in every repository"
     },
     {
       "applies": [

@@ -30,9 +30,9 @@ stays broken.
 
 ## Required context
 
-`coding`, `testing`, `conventions`; `security` when the defect touches
-validation, authentication, or anything crossing a trust boundary — a bug
-there is a vulnerability until shown otherwise.
+`coding`, `testing` and the repository's own conventions; `security` when the
+defect touches validation, authentication, or anything crossing a trust
+boundary — a bug there is a vulnerability until shown otherwise.
 
 ## Execution steps
 

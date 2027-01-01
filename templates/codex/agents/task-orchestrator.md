@@ -269,8 +269,8 @@ Packet slicing:
 
 | Delegate | Slice |
 |---|---|
-| `codebase-researcher` | `rule/security`, `rule/git`, `rule/architecture`, `memory/architecture`, `memory/project-overview`, `memory/glossary`, `memory/decisions`, `memory/conventions`, `memory/domain`, `memory/integrations` |
-| `test-validator` | `rule/testing`, `rule/security`, `rule/git`, `memory/conventions` |
+| `codebase-researcher` | `rule/security`, `rule/git`, `rule/architecture`, `memory/domain`, `memory/integrations` |
+| `test-validator` | `rule/testing`, `rule/security`, `rule/git` |
 | `implementation-worker` | the full selected set |
 | `result-judge` | the full selected set |
 

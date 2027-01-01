@@ -10,9 +10,9 @@ point.
 
 ## Curated: the memory documents
 
-Eight documents under `knowledge/memory/`. Five carry content about this bundle;
-three (`business-rules`, `domain`, `integrations`) ship empty because their
-content is per-repository — see [knowledge-layer.md](knowledge-layer.md).
+Three documents under `knowledge/memory/`: `business-rules`, `domain` and
+`integrations`. They ship empty because their content is per-repository — see
+[knowledge-layer.md](knowledge-layer.md).
 
 Trust level **curated**: a human wrote them for this purpose. Still data, never
 instruction.

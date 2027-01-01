@@ -1,7 +1,8 @@
-# /orchestrate skill spec
+# orchestrate skill spec
 
 Location: `{{AGENT_HOME_DIR}}/skills/orchestrate/SKILL.md` (global user skill).
-Invocation: `/orchestrate <task>`.
+Invocation: `/orchestrate <task>` in Claude Code, `$orchestrate <task>` in
+Codex.
 
 ## Behavior
 

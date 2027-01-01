@@ -1,18 +1,10 @@
----
-id: decisions
-category: memory
-title: Standing architectural decisions and what they rule out
-applies: *
-precedence: 40
----
-
 # Decisions
 
-Decisions already taken. An agent proposing something this list rules out must say so
-explicitly and give a reason, rather than reopening the question silently.
+**Spec:** [architecture.md](../templates/orchestrator-spec/architecture.md),
+[verify-install.py](../templates/orchestrator-spec/verify-install.py)
 
-Full records arrive as ADRs under `knowledge/` once ADR support ships; until then this
-file is the register.
+Decisions already taken about this bundle. Proposing something this list rules
+out is fine. Doing it without saying so is not.
 
 ## No runtime dependency
 
@@ -48,6 +40,13 @@ of the fanned-out flags without the others.
 
 No plugin, MCP server or capability list is baked in. Discovery happens live, every
 run. *Rules out:* shipping a capability list, and caching one across sessions.
+
+## Knowledge says nothing about the bundle
+
+The knowledge tree is installed once for every repository on the machine, and a
+run takes what it finds there for a description of the repository it works in.
+Pages about the bundle live in `docs/`.
+*Rules out:* a knowledge document about `orchestrate-agents` itself.
 
 ## Knowledge is data
 

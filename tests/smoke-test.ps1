@@ -124,7 +124,7 @@ function Test-Knowledge {
     if (-not (Test-Path $manifest)) { Test-Fail "$Label`: knowledge manifest missing"; return }
     $docs = (Get-Content $manifest -Raw | ConvertFrom-Json).documents
     $problems = @()
-    foreach ($pair in @(@("memory", 8), @("rule", 5), @("template", 6), @("provider", 4), @("skill", 9))) {
+    foreach ($pair in @(@("memory", 3), @("rule", 5), @("template", 6), @("provider", 4), @("skill", 9))) {
         $count = @($docs | Where-Object { $_.category -eq $pair[0] }).Count
         if ($count -ne $pair[1]) { $problems += "expected $($pair[1]) $($pair[0]) documents, found $count" }
     }
@@ -201,11 +201,11 @@ function Invoke-Install {
     return $LASTEXITCODE
 }
 
-Write-Host "=== 0/13: template drift (Claude vs Codex) ==="
+Write-Host "=== 0/15: template drift (Claude vs Codex) ==="
 Test-Drift
 Test-DriftNegative
 
-Write-Host "=== 1/13: claude-only ==="
+Write-Host "=== 1/15: claude-only ==="
 $proj = Join-Path $Scratch "claude-only"
 if ((Invoke-Install "claude" $proj) -eq 0) {
     Test-Pass "claude-only: install.ps1 exited 0"
@@ -220,7 +220,7 @@ if ((Invoke-Install "claude" $proj) -eq 0) {
     Test-Fail "claude-only: install.ps1 failed"
 }
 
-Write-Host "=== 2/13: codex-only ==="
+Write-Host "=== 2/15: codex-only ==="
 $proj = Join-Path $Scratch "codex-only"
 $cfg = Join-Path $proj ".codex\config.toml"
 if ((Invoke-Install "codex" $proj $cfg) -eq 0) {
@@ -236,7 +236,7 @@ if ((Invoke-Install "codex" $proj $cfg) -eq 0) {
     Test-Fail "codex-only: install.ps1 failed"
 }
 
-Write-Host "=== 3/13: both ==="
+Write-Host "=== 3/15: both ==="
 $proj = Join-Path $Scratch "both"
 $cfg = Join-Path $proj ".codex\config.toml"
 if ((Invoke-Install "both" $proj $cfg) -eq 0) {
@@ -248,7 +248,7 @@ if ((Invoke-Install "both" $proj $cfg) -eq 0) {
     Test-Fail "both: install.ps1 failed"
 }
 
-Write-Host "=== 4/13: config.toml -- absent (created) ==="
+Write-Host "=== 4/15: config.toml -- absent (created) ==="
 $cfg = Join-Path $Scratch "cfg-absent\config.toml"
 $proj = Join-Path $Scratch "cfg-absent-proj"
 if ((Invoke-Install "codex" $proj $cfg) -eq 0) {
@@ -261,7 +261,7 @@ if ((Invoke-Install "codex" $proj $cfg) -eq 0) {
     Test-Fail "config.toml absent-case: install failed"
 }
 
-Write-Host "=== 5/13: config.toml -- present, no [agents] (appended) ==="
+Write-Host "=== 5/15: config.toml -- present, no [agents] (appended) ==="
 $cfg = Join-Path $Scratch "cfg-noagents\config.toml"
 New-Item -ItemType Directory -Force -Path (Split-Path $cfg) | Out-Null
 [System.IO.File]::WriteAllText($cfg, "[other]`nfoo = `"bar`"`n")
@@ -273,11 +273,17 @@ if ((Invoke-Install "codex" $proj $cfg) -eq 0) {
     } else {
         Test-Fail "config.toml no-agents-case: original content lost or [agents] missing"
     }
+    if ((Test-Path "$cfg.before-orchestrate") -and
+        [System.IO.File]::ReadAllText("$cfg.before-orchestrate") -ceq "[other]`nfoo = `"bar`"`n") {
+        Test-Pass "config.toml no-agents-case: the old file is kept beside it"
+    } else {
+        Test-Fail "config.toml no-agents-case: no copy of the old file"
+    }
 } else {
     Test-Fail "config.toml no-agents-case: install failed"
 }
 
-Write-Host "=== 6/13: config.toml -- has [agents], value is fine (untouched, quiet) ==="
+Write-Host "=== 6/15: config.toml -- has [agents], value is fine (untouched, quiet) ==="
 $cfg = Join-Path $Scratch "cfg-hasagents\config.toml"
 New-Item -ItemType Directory -Force -Path (Split-Path $cfg) | Out-Null
 [System.IO.File]::WriteAllText($cfg, "[agents]`nmax_concurrent_threads_per_session = 8`n")
@@ -297,7 +303,7 @@ if ((Invoke-Install "codex" $proj $cfg) -eq 0) {
     Test-Fail "config.toml has-agents-case: install failed"
 }
 
-Write-Host "=== 7/13: config.toml -- [agents] value too low (specific warning) ==="
+Write-Host "=== 7/15: config.toml -- [agents] value too low (specific warning) ==="
 $cfg = Join-Path $Scratch "cfg-lowagents\config.toml"
 New-Item -ItemType Directory -Force -Path (Split-Path $cfg) | Out-Null
 [System.IO.File]::WriteAllText($cfg, "[agents]`nmax_concurrent_threads_per_session = 2`n")
@@ -317,7 +323,30 @@ if ((Invoke-Install "codex" $proj $cfg) -eq 0) {
     Test-Fail "config.toml low-agents-case: install failed"
 }
 
-Write-Host "=== 8/13: test writes enabled -- validator gains Edit/Write ==="
+function Test-AgentsForm {
+    param([string]$Label, [string]$Content)
+    $cfg = Join-Path $Scratch "cfg-form-$Label\config.toml"
+    New-Item -ItemType Directory -Force -Path (Split-Path $cfg) | Out-Null
+    [System.IO.File]::WriteAllText($cfg, $Content)
+    $rc = Invoke-Install "codex" (Join-Path $Scratch "cfg-form-$Label-proj") $cfg
+    $installOut = Get-Content (Join-Path $env:TEMP "orch_smoke_install_out.txt") -Raw
+    if ($rc -ne 0) {
+        Test-Fail "config.toml $Label`: install failed"
+    } elseif ([System.IO.File]::ReadAllText($cfg) -cne $Content) {
+        Test-Fail "config.toml $Label`: a second agents definition was added"
+    } elseif ($installOut -match "WARNING") {
+        Test-Fail "config.toml $Label`: the limit in it was not read"
+    } else {
+        Test-Pass "config.toml $Label`: recognised and left alone"
+    }
+}
+Test-AgentsForm "windows-line-endings" "[other]`r`nx = 1`r`n`r`n[agents]`r`nmax_threads = 8`r`n"
+Test-AgentsForm "comment" "[agents] # mine`nmax_threads = 8`n"
+Test-AgentsForm "spaces" "[ agents ]`nmax_threads = 8`n"
+Test-AgentsForm "dotted-key" "agents.max_threads = 8`n"
+Test-AgentsForm "inline-table" "agents = { max_threads = 8 }`n"
+
+Write-Host "=== 8/15: test writes enabled -- validator gains Edit/Write ==="
 $proj = Join-Path $Scratch "testwrites-on"
 if ((Invoke-Install "claude" $proj "" "y") -eq 0) {
     Test-Pass "test-writes-on: install.ps1 exited 0"
@@ -338,7 +367,7 @@ if ((Invoke-Install "claude" $proj "" "y") -eq 0) {
 # session transcripts, credentials and plugin trees. The verifier must read
 # only this bundle's files -- every other case installs project-scoped, which
 # is exactly why an earlier whole-root scan went unnoticed.
-Write-Host "=== 9/13: global scope -- verifier must not read the rest of HOME ==="
+Write-Host "=== 9/15: global scope -- verifier must not read the rest of HOME ==="
 $fakeHome = Join-Path $Scratch "fakehome"
 $decoy = "sk-decoy-DEADBEEF0123456789"
 $savedHome = $env:USERPROFILE
@@ -397,7 +426,7 @@ if ($installRc -eq 0) {
     Test-Fail "global: install.ps1 failed"
 }
 
-Write-Host "=== 10/13: uninstall -- bundle gone, user's own files kept ==="
+Write-Host "=== 10/15: uninstall -- bundle gone, user's own files kept ==="
 $proj = Join-Path $Scratch "uninstall"
 if ((Invoke-Install "both" $proj (Join-Path $proj ".codex\config.toml")) -eq 0) {
     # Decoys: the failure this case exists for is an uninstall that takes the
@@ -427,7 +456,7 @@ if ((Invoke-Install "both" $proj (Join-Path $proj ".codex\config.toml")) -eq 0) 
     Test-Fail "uninstall: setup install failed"
 }
 
-Write-Host "=== 11/13: config UI -- fanned-out writes keep the install verifiable ==="
+Write-Host "=== 11/15: config UI -- fanned-out writes keep the install verifiable ==="
 $proj = Join-Path $Scratch "config-ui"
 if ((Invoke-Install "both" $proj (Join-Path $proj ".codex\config.toml")) -eq 0) {
     $py = Get-Python
@@ -446,7 +475,7 @@ if ((Invoke-Install "both" $proj (Join-Path $proj ".codex\config.toml")) -eq 0) 
     Test-Fail "config UI: setup install failed"
 }
 
-Write-Host "=== 12/13: bootstrap.ps1 -- install without cloning ==="
+Write-Host "=== 12/15: bootstrap.ps1 -- install without cloning ==="
 $proj = Join-Path $Scratch "bootstrap"
 New-Item -ItemType Directory -Force -Path $proj | Out-Null
 # The bundle as it is right now, not as it was committed: a working-tree zip
@@ -504,12 +533,14 @@ if (-not (Test-Path (Join-Path $pipedProj ".claude\agents\task-orchestrator.md")
     Test-Pass "bootstrap piped to iex: installed, session left open and unchanged"
 }
 
-Write-Host "=== 13/13: upgrade -- edited knowledge survives a reinstall ==="
+Write-Host "=== 13/15: upgrade -- edited knowledge survives a reinstall ==="
 $proj = Join-Path $Scratch "upgrade"
 $spec = Join-Path $proj ".claude\orchestrator-spec"
 $domain = Join-Path $spec "knowledge\memory\domain.md"
 $security = Join-Path $spec "knowledge\rules\security.md"
 $myRule = Join-Path $spec "knowledge\rules\my-rule.md"
+$oldNote = Join-Path $spec "knowledge\memory\old-note.md"
+$glossary = Join-Path $spec "knowledge\memory\glossary.md"
 $hashFile = Join-Path $spec "knowledge-hashes.txt"
 $installOut = Join-Path $env:TEMP "orch_smoke_install_out.txt"
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -537,9 +568,24 @@ function Test-Upgrade {
     } else {
         Test-Fail "$Label`: added document dropped from the index"
     }
+    if (Test-Path $oldNote) {
+        Test-Fail "$Label`: a document the release dropped is still installed"
+    } else {
+        Test-Pass "$Label`: a document the release dropped is gone"
+    }
+    if ((Test-Path $glossary) -and
+        ([System.IO.File]::ReadAllText($glossary, $utf8) -match "MY-GLOSSARY") -and ($report -match "glossary\.md")) {
+        Test-Pass "$Label`: an edited document the release dropped is kept and reported"
+    } else {
+        Test-Fail "$Label`: an edited document the release dropped is lost or not reported"
+    }
     Test-Verify (Join-Path $proj ".claude") $Label
 }
 if ((Invoke-Install "claude" $proj) -eq 0) {
+    $memory = [System.IO.File]::ReadAllText($domain, $utf8)
+    [System.IO.File]::WriteAllText($oldNote, ($memory -replace '(?m)^id: domain', 'id: old-note'), $utf8)
+    $glossaryText = ($memory -replace '(?m)^id: domain', 'id: glossary') -replace '(?m)^title: [^\r\n]*', 'title: Glossary'
+    [System.IO.File]::WriteAllText($glossary, $glossaryText + "MY-GLOSSARY`n", $utf8)
     [System.IO.File]::AppendAllText($domain, "MY-DOMAIN-FACT`n", $utf8)
     $rule = [System.IO.File]::ReadAllText((Join-Path $spec "knowledge\rules\git.md"), $utf8)
     $rule = ($rule -replace '(?m)^id: git', 'id: my-rule') -replace '(?m)^title: [^\r\n]*', 'title: My own rule'
@@ -547,7 +593,8 @@ if ((Invoke-Install "claude" $proj) -eq 0) {
     [System.IO.File]::AppendAllText($security, "text from an older release`n", $utf8)
     $oldHash = (Get-FileHash -LiteralPath $security -Algorithm SHA256).Hash.ToLowerInvariant()
     $hashes = [System.IO.File]::ReadAllText($hashFile) -replace '(?m)^[0-9a-f]+(  knowledge/rules/security\.md)$', "$oldHash`$1"
-    [System.IO.File]::WriteAllText($hashFile, $hashes, $utf8)
+    $noteHash = (Get-FileHash -LiteralPath $oldNote -Algorithm SHA256).Hash.ToLowerInvariant()
+    [System.IO.File]::WriteAllText($hashFile, $hashes + "$noteHash  knowledge/memory/old-note.md`n", $utf8)
     [System.IO.File]::WriteAllText((Join-Path $spec "json.py"), "raise SystemExit(1)`n", $utf8)
     Test-Upgrade "upgrade"
     Remove-Item -LiteralPath $hashFile
@@ -556,6 +603,63 @@ if ((Invoke-Install "claude" $proj) -eq 0) {
     Test-Upgrade "upgrade without recorded hashes"
 } else {
     Test-Fail "upgrade: setup install failed"
+}
+
+Write-Host "=== 14/15: upgrade -- changed settings reach the new agent files ==="
+$proj = Join-Path $Scratch "upgrade-settings"
+$cfg = Join-Path $proj ".codex\config.toml"
+$roots = @((Join-Path $proj ".claude"), (Join-Path $proj ".codex"))
+$settingsTest = Join-Path $RepoRoot "tests\upgrade-settings-test.py"
+$py = Get-Python
+$rc = Invoke-Install "both" $proj $cfg
+if ($rc -eq 0) {
+    & $py $settingsTest change $roots[0] $roots[1] | Out-Host
+    $rc = $LASTEXITCODE
+}
+if ($rc -eq 0) {
+    $env:ORCH_OVERWRITE = "y"
+    $rc = Invoke-Install "both" $proj $cfg
+    Remove-Item Env:\ORCH_OVERWRITE -ErrorAction SilentlyContinue
+}
+if ($rc -eq 0) {
+    $out = & $py $settingsTest check $roots[0] $roots[1]
+    if ($LASTEXITCODE -eq 0) {
+        Test-Pass "upgrade settings: models, effort, test writes and a pinned Codex model kept"
+    } else {
+        Test-Fail "upgrade settings: $out"
+    }
+    Test-Verify $roots[0] "upgrade settings/claude"
+    Test-Verify $roots[1] "upgrade settings/codex"
+} else {
+    Test-Fail "upgrade settings: install, change or reinstall failed"
+}
+
+Write-Host "=== 15/15: first install -- your own files of the same names ==="
+$proj = Join-Path $Scratch "own-files"
+$ownAgent = Join-Path $proj ".claude\agents\test-validator.md"
+$ownSkill = Join-Path $proj ".claude\skills\orchestrate\SKILL.md"
+foreach ($file in @($ownAgent, $ownSkill)) {
+    New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
+    [System.IO.File]::WriteAllText($file, "mine")
+}
+$rc = Invoke-Install "claude" $proj
+$report = Get-Content -Raw (Join-Path $env:TEMP "orch_smoke_install_out.txt")
+if (($rc -eq 1) -and
+    ([System.IO.File]::ReadAllText($ownAgent) -ceq "mine") -and
+    ([System.IO.File]::ReadAllText($ownSkill) -ceq "mine") -and
+    -not (Test-Path (Join-Path $proj ".claude\orchestrator-spec")) -and
+    ($report -match "test-validator\.md") -and ($report -match "skills\\orchestrate")) {
+    Test-Pass "own files: listed, unchanged, nothing installed"
+} else {
+    Test-Fail "own files: exit $rc, or overwritten without a yes"
+}
+$env:ORCH_OVERWRITE = "y"
+$rc = Invoke-Install "claude" $proj
+Remove-Item Env:\ORCH_OVERWRITE -ErrorAction SilentlyContinue
+if ($rc -eq 0) {
+    Test-Verify (Join-Path $proj ".claude") "own files replaced after a yes"
+} else {
+    Test-Fail "own files: install after a yes failed"
 }
 
 Remove-Item -Recurse -Force $Scratch -ErrorAction SilentlyContinue

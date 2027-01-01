@@ -35,7 +35,7 @@ mutation, insufficient critical evidence).
 - Skills: code-review, security.
 - Rules: all — the judge is bound by everything it checks against. Providers:
   markdown, git, repository-intelligence.
-- Writes: none (tool-enforced).
+- Writes: none. On Claude Code it has no edit tools; Bash is held by the prompt.
 - Inputs: the complete result package — diff, delegate reports, validation
   output, acceptance criteria.
 - Outputs: verdict with severity-ranked findings, each naming its evidence.

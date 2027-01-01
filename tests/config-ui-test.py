@@ -663,9 +663,8 @@ def check_sync_modes(root):
     """--sync-start / --sync-finish carry the mechanical half of the skill.
 
     They exist so a small model does not have to sequence migrate, bless,
-    verify and record itself, or judge from prose whether the fast path
-    applies. Each printed NEXT: line is an instruction, so each one is worth
-    a test.
+    verify and record itself. Each printed NEXT: line is an instruction, so
+    each one is worth a test.
     """
     label = os.path.basename(root)
     verifier = os.path.join(root, "orchestrator-spec", "verify-install.py")
@@ -685,7 +684,7 @@ def check_sync_modes(root):
     with open(state_path, "w", encoding="utf-8") as fh:
         json.dump(state, fh, indent=2)
 
-    # First run: blesses, and cannot claim the fast path with nothing recorded.
+    # First run: blesses, and cannot claim the version is unchanged.
     code, out = run("--sync-start", root, "--cli-version", "cli 1.0")
     if code == 0 and "FULL-PASS" in out and "first run" in out:
         ok("%s: first --sync-start blesses and asks for a full pass" % label)
@@ -704,13 +703,12 @@ def check_sync_modes(root):
     else:
         fail("%s: --sync-finish left %s" % (label, recorded))
 
-    # Same version -> the model is told to stop early.
     code, out = run("--sync-start", root, "--cli-version", "cli 1.0")
-    if code == 0 and "FAST-PATH" in out:
-        ok("%s: an unchanged CLI version takes the fast path" % label)
+    if code == 0 and "SAME-VERSION" in out and "MCP servers" in out:
+        ok("%s: an unchanged CLI version still compares plugins and servers"
+           % label)
     else:
-        fail("%s: unchanged version did not take the fast path: %r"
-             % (label, out.strip()[-160:]))
+        fail("%s: unchanged version said %r" % (label, out.strip()[-160:]))
 
     code, out = run("--sync-start", root, "--cli-version", "cli 2.0")
     if code == 0 and "FULL-PASS" in out:

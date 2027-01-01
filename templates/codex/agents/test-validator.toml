@@ -41,7 +41,7 @@ outside its scope fails in ways nobody planned for.
   failure, issue a verdict.
 - **Workflows**: validation, after implementation.
 - **Skills**: testing.
-- **Rules**: testing, security, conventions.
+- **Rules**: testing, security.
 - **Providers**: markdown, git, repository-intelligence.
 - **Writes**: never production source. Test files, fixtures and snapshots only
   when the packet enables them.
@@ -117,6 +117,6 @@ summary line.
     compliance
 
 """
-# model = ""  # unset: inherits the Codex session model; /orchestrate-sync can pin one
+# model = ""  # unset: inherits the Codex session model; $orchestrate-sync can pin one
 model_reasoning_effort = "low"
 sandbox_mode = "workspace-write"

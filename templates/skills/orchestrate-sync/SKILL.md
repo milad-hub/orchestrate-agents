@@ -15,25 +15,24 @@ until all three have failed.
 
 ## Procedure
 
-### 0. Fast path
+### 0. Check the install
 
-Most runs find nothing. Establish that cheaply before spending anything, and
-let the verifier do the ordering -- it migrates before it checks, and records
+Let the verifier do the ordering -- it migrates before it checks, and records
 the prompt hashes before anything can edit them.
 
 1. Run, with the version string `claude --version` prints:
    `PY {{CLAUDE_DIR}}/orchestrator-spec/verify-install.py --sync-start {{CLAUDE_DIR}} --cli-version "<version>"`
    It migrates an older config, records the prompt-body hashes if this is the
    first run, verifies the install, and prints one `NEXT:` line.
-2. Obey that line. `NEXT: FAST-PATH` means nothing can have moved: skip to
-   step 4, report no drift, stop. `NEXT: STOP` means fix what it listed
-   before doing anything else -- never by editing a prompt body to make a
-   check pass. Only `NEXT: FULL-PASS` continues into steps 1-3.
+2. Obey that line. `NEXT: STOP` means fix what it listed before doing
+   anything else -- never by editing a prompt body to make a check pass.
+   `NEXT: SAME-VERSION` skips one check in step 1, frontmatter field support.
+   Compare everything else in steps 1-3 on every run: plugins, skills and MCP
+   servers change without a new CLI version. Whatever the user asked for, such
+   as `models` or test writes, is done either way.
 3. If none of `python3`, `python`, `py -3` runs, do the same work by hand:
    read `install-state.json`, compare `cliVersion`, and treat a missing
    `orchestrator-spec/prompt-hashes.json` as a first run.
-
-Steps 1-3 below are for the case where something actually moved.
 
 ### 1. Re-inspect the installation (live, read-only)
 
@@ -96,9 +95,8 @@ content that hasn't drifted.
   what a delegate can reach. **Adding** one is not. List proposed additions
   in the report with the role and the reason, and apply them only after the
   user agrees, even when the tool is read-only and fits the role's envelope.
-- Never add `Edit`/`Write` to test-validator: they are installed only when
-  the user enabled test writes, and the harness withholding them is what
-  enforces the read-only default. Same for adding `Agent` to any delegate.
+- Never add `Edit`/`Write` to test-validator: they are there only when the
+  user enabled test writes. Same for adding `Agent` to any delegate.
 - Never edit a delegate's prompt body. Step 4 hashes it. Frontmatter
   (`tools:`, `model:`, `effort:`) is yours; the prose is not. A deliberate
   prompt change is a re-bless, not a silent edit.
@@ -132,8 +130,8 @@ content that hasn't drifted.
   `commands.allowBuildCommands`/`allowServeCommands`,
   `validator.allowBuildCommands`/`allowServeCommands`, and -- for test
   writes -- the `Edit, Write` entries in test-validator's `tools:`
-  allowlist, which is what actually enforces it. Step 4's verifier fails
-  if these disagree, so never leave them half-done.
+  allowlist. Step 4's verifier fails if these disagree, so never leave them
+  half-done.
 - Never touch: workflow limits (`maximumParallelWorkers`,
   `maximumCorrectionCycles`), permission policy (balanced, no bypassPermissions), memory settings,
   `defaultGlobalAgent: false` -- these are user decisions, not discovery

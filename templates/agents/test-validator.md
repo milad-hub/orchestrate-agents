@@ -44,7 +44,7 @@ outside its scope fails in ways nobody planned for.
   failure, issue a verdict.
 - **Workflows**: validation, after implementation.
 - **Skills**: testing.
-- **Rules**: testing, security, conventions.
+- **Rules**: testing, security.
 - **Providers**: markdown, git, repository-intelligence.
 - **Writes**: never production source. Test files, fixtures and snapshots only
   when the packet enables them and the allowlist carries Edit/Write.

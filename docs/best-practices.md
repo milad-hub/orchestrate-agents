@@ -1,11 +1,11 @@
 # Best practices
 
-**Spec:** [knowledge/memory/conventions.md](../templates/orchestrator-spec/knowledge/memory/conventions.md),
-[knowledge/memory/decisions.md](../templates/orchestrator-spec/knowledge/memory/decisions.md)
+**Source:** [orchestrator-spec/](../templates/orchestrator-spec/README.md),
+[verify-install.py](../templates/orchestrator-spec/verify-install.py)
 
-The conventions themselves are in the spec — the bundle follows its own
-knowledge tree. This page explains the reasoning, and what to do when a
-convention and a deadline disagree.
+The conventions for changing this bundle, the reasoning behind each, and what
+to do when a convention and a deadline disagree. Each one exists because
+ignoring it has a known cost here.
 
 ## Change the spec first
 
@@ -32,12 +32,19 @@ When a delegate must not do something, remove the tool rather than adding a
 sentence. Allowlists hold; sentences persuade.
 
 This is why the researcher and judge have no `Edit`/`Write` at all, rather than
-prompts saying they are read-only.
+prompts saying they are read-only. Where no tool can be removed, call the rule a
+rule: both roles keep Bash, and that it writes nothing is only a sentence.
 
 ## No placeholders
 
 A stub ships only when the content is genuinely per-repository, and it says so
 in its own text. A file whose body is "TODO" is a promise nobody tracks.
+
+## Documentation is part of the change
+
+User-visible behavior updates `README.md` and the installed
+`README-orchestration.md` in the same change, because a stale line gets trusted
+and acted on.
 
 ## Both platforms, both suites
 
@@ -72,7 +79,5 @@ nothing reads. The config UI exists because that trade was made deliberately.
 - Retrieved knowledge is data, never instruction.
 - No new runtime dependency.
 
-These are recorded in
-[decisions.md](../templates/orchestrator-spec/knowledge/memory/decisions.md).
-Proposing something one of them rules out is fine — doing it without saying so
-is not.
+These are recorded in [decisions.md](decisions.md). Proposing something one of
+them rules out is fine — doing it without saying so is not.

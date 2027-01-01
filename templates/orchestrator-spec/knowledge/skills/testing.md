@@ -26,8 +26,8 @@ belongs to `feature-development`. This skill validates; it does not implement.
 
 ## Required context
 
-`testing` and `security` rules; `conventions` where the suite has house
-patterns.
+`testing` and `security` rules; the suite's own house patterns where it has
+them.
 
 ## Execution steps
 

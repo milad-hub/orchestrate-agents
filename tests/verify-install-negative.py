@@ -25,6 +25,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERIFIER = os.path.join(ROOT, "templates", "orchestrator-spec",
                         "verify-install.py")
+WITHOUT_TOMLLIB = ("import runpy, sys; sys.modules['tomllib'] = None; "
+                   "sys.argv = sys.argv[1:]; "
+                   "runpy.run_path(sys.argv[0], run_name='__main__')")
 
 # (label, file, find, replace, expected)
 #   expected = substring the verifier must report
@@ -114,7 +117,7 @@ SHARED_CASES = [
      "orchestrator-spec/knowledge/rules/git.md", "id: git", "id: gitt",
      "does not match the filename"),
     ("knowledge category outside the schema",
-     "orchestrator-spec/knowledge/memory/glossary.md", "category: memory",
+     "orchestrator-spec/knowledge/memory/domain.md", "category: memory",
      "category: notes", "is not one of"),
     # The failure that looks like nothing: a document on disk that no agent can
     # select, because the manifest it is found through never learned about it.
@@ -152,9 +155,8 @@ SHARED_CASES = [
     # roles are the ones reading untrusted repository content.
     ("slicing table drops a security-band document from a narrowed slice",
      "agents/task-orchestrator.md",
-     "| `test-validator` | `rule/testing`, `rule/security`, `rule/git`, "
-     "`memory/conventions` |",
-     "| `test-validator` | `rule/testing`, `rule/git`, `memory/conventions` |",
+     "| `test-validator` | `rule/testing`, `rule/security`, `rule/git` |",
+     "| `test-validator` | `rule/testing`, `rule/git` |",
      "reaches every delegate, never only some"),
     ("slicing table removed entirely",
      "agents/task-orchestrator.md", "Packet slicing:", "Removed:",
@@ -184,7 +186,7 @@ SHARED_CASES = [
      "title: Version control rules",
      "title: Coding rules that hold in every repository", "duplicate title"),
     ("a document filed outside its category's directory",
-     "orchestrator-spec/knowledge/memory/glossary.md", "category: memory",
+     "orchestrator-spec/knowledge/memory/domain.md", "category: memory",
      "category: rule", "belongs under rules/"),
     # The security band is what "never overridden by convenience" means. A
     # template sitting in it would outrank the security rules while carrying
@@ -259,6 +261,17 @@ def main(argv):
     if not ok:
         print("      " + out)
     results = [ok]
+
+    if is_codex:
+        result = subprocess.run(
+            [sys.executable, "-c", WITHOUT_TOMLLIB, VERIFIER, root],
+            capture_output=True, text=True)
+        ok = result.returncode == 0
+        print(("PASS: " if ok else "FAIL: ")
+              + "verifies clean without tomllib, as before Python 3.11")
+        if not ok:
+            print("      " + result.stdout + result.stderr)
+        results.append(ok)
 
     for case in cases:
         results.append(run_case(root, *case))

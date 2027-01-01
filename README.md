@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/milad-hub/orchestrate-agents/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/milad-hub/orchestrate-agents/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/milad-hub/orchestrate-agents)](LICENSE) [![Changelog](https://img.shields.io/badge/changelog-what's_new-7a5cc9)](CHANGELOG.md)
 
-Adds an `/orchestrate` command to [Claude Code](https://claude.com/claude-code) and [Codex CLI](https://developers.openai.com/codex). Your session becomes a manager that plans a task, hands parts of it to specialised agents and checks the result before it reports back. You choose how much checking you want to pay for.
+Adds `/orchestrate` to [Claude Code](https://claude.com/claude-code) and `$orchestrate` to [Codex CLI](https://developers.openai.com/codex). Your session becomes a manager that plans a task, hands parts of it to specialised agents and checks the result before it reports back. You choose how much checking you want to pay for.
 
 > **Independent project.** Not made, endorsed or supported by Anthropic or OpenAI. “Claude” and “Claude Code” belong to Anthropic, “Codex” belongs to OpenAI.
 
@@ -36,7 +36,7 @@ With a role off, the manager does that work itself. So the default is quick and 
 
 **The two platforms differ in one important way:**
 
-- **Claude Code:** each worker edits in a Git worktree of its own. The researcher and the judge get no edit tools.
+- **Claude Code:** each worker edits in a Git worktree of its own. The researcher and the judge get no edit tools. They can still run shell commands. That these change no files is an instruction, not a barrier.
 - **Codex CLI:** all agents work in your checkout with the permissions of your session. Their limits are instructions, not barriers, so choose the sandbox and approvals of the session accordingly.
 
 ## Requirements
@@ -65,7 +65,7 @@ Every change is tested by installing on Windows, macOS and Linux. Those tests ch
    ```
 
 2. Choose the platform, and whether to install for all projects or for one.
-3. Open a new session and run `/orchestrate-sync` once on each platform. It looks at the tools, plugins and MCP servers you have and sets up the agents for them. Without it everything works, but the Claude Code agents only get the basic tools.
+3. Open a new session and run the sync once on each platform: `/orchestrate-sync` in Claude Code, `$orchestrate-sync` in Codex. It looks at the tools, plugins and MCP servers you have and sets up the agents for them. Without it everything works, but the Claude Code agents only get the basic tools.
 
 These one-liners run code you have not read. To read it first, clone and run the installer from there:
 
@@ -77,15 +77,23 @@ cd orchestrate-agents
 
 On Windows, the last line is `.\install.ps1`. If Windows says that running scripts is disabled, use `powershell -ExecutionPolicy Bypass -File .\install.ps1`, which allows it for this one run.
 
-To upgrade, run the installer again, then `/orchestrate-sync`. Your settings and the knowledge files you edited are kept. Details and scripted installs: [docs/installing.md](docs/installing.md).
+To upgrade, run the installer again, then the sync. Your settings and the knowledge files you edited are kept. Details and scripted installs: [docs/installing.md](docs/installing.md).
 
 ## Use
+
+In Claude Code:
 
 ```
 /orchestrate <task>
 ```
 
-In Codex, `$orchestrate` works too. In Claude Code you can also start a session as the manager:
+In Codex:
+
+```
+$orchestrate <task>
+```
+
+In Claude Code you can also start a session as the manager:
 
 ```
 claude --agent task-orchestrator

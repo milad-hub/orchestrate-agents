@@ -1,7 +1,9 @@
 # Permission Policy
 
-Policy: **balanced** — normal Claude Code permission prompts stay active;
-no agent runs with bypassPermissions, ever (`allowBypassPermissions: false`).
+Policy: **balanced** — no agent asks for or suggests running without
+permission prompts (`allowBypassPermissions: false`). The bundle sets no
+permission mode itself: delegates run in the mode of the session that started
+them, so a session started without prompts runs its delegates without prompts.
 
 ## Per-role envelope
 
@@ -21,9 +23,8 @@ no agent runs with bypassPermissions, ever (`allowBypassPermissions: false`).
 - Tool-level: `tools:` allowlists (the generated agents do not rely on
   `disallowedTools`). Researcher and judge get no Edit/Write/NotebookEdit
   and no Agent. The worker gets Edit/Write but not Agent. The validator
-  gets Edit/Write only when test writes were enabled at install time —
-  with the default off, the allowlist withholds them and the harness, not
-  a prompt rule, keeps it read-only.
+  gets Edit/Write only when test writes are enabled. This holds the edit
+  tools back and nothing more: every delegate has Bash.
 - **Codex**: none of the above applies. Delegates inherit the session's
   sandbox, approvals and MCP servers, and a role file cannot narrow them. The
   envelope is held by prompts and by the manager comparing the checkout

@@ -46,10 +46,10 @@ outside its scope fails in ways nobody planned for.
 - **Workflows**: implementation; the correction loop.
 - **Skills**: feature-development, bug-fixing, refactoring, performance,
   documentation.
-- **Rules**: coding, architecture, testing, git, security, conventions.
+- **Rules**: coding, architecture, testing, git, security.
 - **Providers**: markdown, git, repository-intelligence.
 - **Writes**: assigned source files. Test files only when the packet enables
-  them; the tool allowlist is what enforces it.
+  them. Your tools do not hold this boundary: you do, and the manager checks it.
 - **Inputs**: task packet with a disjoint file scope, acceptance criteria,
   resolved knowledge, deadline.
 - **Outputs**: the diff, commands run with exit codes and output, tests

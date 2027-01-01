@@ -2,7 +2,7 @@
 
 - Model: haiku. Desired effort: medium. (The shipped profile is Swift, which
   trades authoring strength for cost; raise this through the profile dial or
-  `/orchestrate-sync models` when correctness matters more than throughput.)
+  the `orchestrate-sync` skill when correctness matters more than throughput.)
 - May: modify assigned production files; run package-manager commands,
   project scripts, tests, lint, type checks, E2E tools, code generation,
   repo-local helpers.
@@ -37,10 +37,10 @@ uncommitted user work; never hide failures.
 - Workflows: implementation; correction loop.
 - Skills: feature-development, bug-fixing, refactoring, performance,
   documentation.
-- Rules: coding, architecture, testing, git, security, conventions. Providers:
+- Rules: coding, architecture, testing, git, security. Providers:
   markdown, git, repository-intelligence.
-- Writes: assigned source; tests only when the packet enables them
-  (tool-enforced).
+- Writes: assigned source; tests only when the packet enables them (a prompt
+  rule the manager checks in the diff).
 - Inputs: packet with a disjoint scope, acceptance criteria, resolved
   knowledge, deadline.
 - Outputs: diff, commands with exit codes and output, tests or the reason for
