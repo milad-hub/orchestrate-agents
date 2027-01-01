@@ -30,9 +30,9 @@ def drift():
 
 
 def case(label, path, mutate, expected):
-    original = path.read_text(encoding="utf-8", newline="")
+    original = path.read_bytes()
     try:
-        path.write_text(mutate(original), encoding="utf-8", newline="")
+        path.write_bytes(mutate(original.decode("utf-8")).encode("utf-8"))
         code, out = drift()
         ok = code != 0 and expected in out
         print(("PASS: " if ok else "FAIL: ") + label)
@@ -40,7 +40,7 @@ def case(label, path, mutate, expected):
             print("      expected %r in: %s" % (expected, out or "<no output>"))
         return ok
     finally:
-        path.write_text(original, encoding="utf-8", newline="")
+        path.write_bytes(original)
 
 
 def move_triage_after_discovery(text):
