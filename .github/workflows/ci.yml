@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  smoke:
+  bash:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -23,23 +23,24 @@ jobs:
         include:
           - name: linux
             os: ubuntu-latest
-            shell: bash
-            run: ./tests/smoke-test.sh
           - name: macos
             os: macos-latest
-            shell: bash
-            run: ./tests/smoke-test.sh
-          - name: windows
-            os: windows-latest
-            shell: powershell
-            run: .\tests\smoke-test.ps1
           - name: git bash
             os: windows-latest
-            shell: bash
-            run: ./tests/smoke-test.sh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: ${{ matrix.run }}
-        shell: ${{ matrix.shell }}
+      - run: ./tests/smoke-test.sh
+        shell: bash
+
+  windows:
+    name: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: .\tests\smoke-test.ps1
+        shell: powershell
