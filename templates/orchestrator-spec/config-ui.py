@@ -958,7 +958,7 @@ def import_bundle(root, data):
 # -------------------------------------------------------------- verify ----
 
 def run_verify(root):
-    script = os.path.join(root, "orchestrator-spec", "verify-install.py")
+    script = os.path.join(HERE, "verify-install.py")
     if not os.path.isfile(script):
         return {"ok": None, "output": "verify-install.py is not installed"}
     try:
