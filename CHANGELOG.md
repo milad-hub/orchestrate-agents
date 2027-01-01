@@ -24,6 +24,7 @@ Fixed:
 - The documentation no longer says that Codex agents are isolated or limited by their role. They share your checkout and have the permissions of your session.
 - The documentation no longer says that subagents can never start other subagents. Both platforms can allow it; the manager still runs as your session, because a started one can lose its agents.
 - The installed guides and `/orchestrate-sync` name the real defaults: one agent at a time, no judge, no correction rounds, and the models and effort that ship.
+- The settings page explains what **never** means for the researcher, judge and validator: the manager does that work itself. Before, it said that research and checks are skipped.
 - The settings page says correctly that the shipped knowledge files together are larger than the default limit.
 
 Security:
