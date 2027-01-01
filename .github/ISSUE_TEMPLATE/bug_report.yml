@@ -1,0 +1,68 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problem? Use [private reporting](https://github.com/milad-hub/orchestrate-agents/security/advisories/new) instead.
+        This project is not made by Anthropic or OpenAI. Problems that also happen without `/orchestrate` belong to Claude Code or Codex itself.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Claude Code
+        - Codex CLI
+        - Both
+        - The installer or the settings page
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Claude Code or Codex version
+      description: The output of `claude --version` or `codex --version`.
+    validations:
+      required: true
+
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and shell
+      placeholder: Windows 11, PowerShell 5.1
+    validations:
+      required: true
+
+  - type: input
+    id: installed
+    attributes:
+      label: Install date and bundle version
+      description: Both are in orchestrator-spec/install-state.json of your install.
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+
+  - type: textarea
+    id: result
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Error text, and the output of verify-install.py when the install itself is broken. Remove code, paths and names you do not want to share.
+      render: text
+    validations:
+      required: false
