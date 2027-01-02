@@ -1,6 +1,6 @@
 ---
 name: orchestrate-sync
-description: Re-sync orchestrate multi-agent system against current Codex CLI install -- version, MCP servers, subagent config, deny-list. Use for "sync orchestrate", "update orchestrate", or /orchestrate-sync. Not for running tasks (that's /orchestrate).
+description: Re-sync orchestrate multi-agent system against current Codex CLI install -- version, MCP servers, subagent config, deny-list. Use for "sync orchestrate", "update orchestrate", or $orchestrate-sync. Not for running tasks (that's $orchestrate).
 ---
 
 # Orchestrate Sync

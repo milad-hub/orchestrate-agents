@@ -42,7 +42,7 @@ outside its scope fails in ways nobody planned for.
 - **Workflows**: implementation; the correction loop.
 - **Skills**: feature-development, bug-fixing, refactoring, performance,
   documentation.
-- **Rules**: coding, architecture, testing, git, security, conventions.
+- **Rules**: coding, architecture, testing, git, security.
 - **Providers**: markdown, git, repository-intelligence.
 - **Writes**: assigned source files. Test files only when the packet enables
   them. Held by this prompt and the manager's review, not by Codex.
@@ -109,6 +109,6 @@ summary line.
 11. Status: COMPLETE / PARTIAL / BLOCKED / TIMEOUT -- with compliance
 
 """
-# model = ""  # unset: inherits the Codex session model; /orchestrate-sync can pin one
+# model = ""  # unset: inherits the Codex session model; $orchestrate-sync can pin one
 model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"

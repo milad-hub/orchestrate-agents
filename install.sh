@@ -36,6 +36,10 @@ TEMPLATES="$REPO_ROOT/templates"
 # them too, or a rename would strand a directory nothing can clean up.
 RETIRED_SKILLS="orchestrate-update"
 
+is_retired_skill() {
+  grep -q 'orchestrator-spec' "$1/SKILL.md" 2>/dev/null
+}
+
 UNINSTALL=false
 VERB="Install"
 for arg in "$@"; do
@@ -248,7 +252,7 @@ if ! $UNINSTALL; then
     printf '  %-8s %s (%s)\n' python "$("$py_found" --version 2>&1 | head -n1)" "$py_found"
   else
     printf '  %-8s MISSING -- %s\n' python \
-      "no python 3.7+ on PATH; verify-install.py and the settings UI need it, and /orchestrate-sync would fall back to checking by hand"
+      "no python 3.7+ on PATH; verify-install.py and the settings UI need it, and the sync skill would fall back to checking by hand"
     missing_deps="$missing_deps python"
   fi
   confirm_missing
@@ -391,7 +395,7 @@ if $WANT_CODEX; then echo "Codex CLI target: $TARGET_CODEX_DIR"; fi
 # session transcripts and their credentials -- removing the directory would
 # take all of that with it. The names come from the template tree, so a file
 # added to the bundle is removable without touching this list.
-REMOVE_LIST=()
+BUNDLE_ENTRIES=()
 add_bundle_entries() {
   # $3 is this platform's skill tree, not the Claude one: the two trees are
   # free to diverge, and enumerating the wrong one leaves a skill installed
@@ -399,17 +403,17 @@ add_bundle_entries() {
   local dir="$1" src="$2" skill_src="$3" f name
   for f in "$src"/*; do
     [ -e "$f" ] || continue
-    REMOVE_LIST+=("$dir/agents/$(basename "$f")")
+    BUNDLE_ENTRIES+=("$dir/agents/$(basename "$f")")
   done
   for f in "$skill_src"/*/; do
     [ -d "$f" ] || continue
-    REMOVE_LIST+=("$dir/skills/$(basename "${f%/}")")
+    BUNDLE_ENTRIES+=("$dir/skills/$(basename "${f%/}")")
   done
   for name in $RETIRED_SKILLS; do
-    REMOVE_LIST+=("$dir/skills/$name")
+    if is_retired_skill "$dir/skills/$name"; then BUNDLE_ENTRIES+=("$dir/skills/$name"); fi
   done
-  REMOVE_LIST+=("$dir/orchestrator-spec" "$dir/README-orchestration.md" \
-                "$dir/orchestration.json")
+  BUNDLE_ENTRIES+=("$dir/orchestrator-spec" "$dir/README-orchestration.md" \
+                   "$dir/orchestration.json")
 }
 
 if $UNINSTALL; then
@@ -421,7 +425,7 @@ if $UNINSTALL; then
                        "$TEMPLATES/codex/skills"
   fi
   present=()
-  for p in "${REMOVE_LIST[@]}"; do
+  for p in "${BUNDLE_ENTRIES[@]}"; do
     [ -e "$p" ] && present+=("$p")
   done
   if [ ${#present[@]} -eq 0 ]; then
@@ -454,8 +458,35 @@ fi
 # ---- 3. overwrite check -------------------------------------------------
 
 existing=""
-if $WANT_CLAUDE && [ -f "$TARGET_CLAUDE_DIR/agents/task-orchestrator.md" ]; then existing="$existing $TARGET_CLAUDE_DIR"; fi
-if $WANT_CODEX && [ -f "$TARGET_CODEX_DIR/agents/task-orchestrator.md" ]; then existing="$existing $TARGET_CODEX_DIR"; fi
+foreign=()
+check_target() {
+  local dir="$1" p
+  if [ -f "$dir/agents/task-orchestrator.md" ]; then
+    existing="$existing $dir"
+    return
+  fi
+  BUNDLE_ENTRIES=()
+  add_bundle_entries "$@"
+  for p in "${BUNDLE_ENTRIES[@]}"; do
+    if [ -e "$p" ]; then foreign+=("$p"); fi
+  done
+}
+if $WANT_CLAUDE; then
+  check_target "$TARGET_CLAUDE_DIR" "$TEMPLATES/agents" "$TEMPLATES/skills"
+fi
+if $WANT_CODEX; then
+  check_target "$TARGET_CODEX_DIR" "$TEMPLATES/codex/agents" "$TEMPLATES/codex/skills"
+fi
+if [ ${#foreign[@]} -gt 0 ]; then
+  echo ""
+  echo "These already exist, but this bundle is not installed there, so they may"
+  echo "be your own. Installing overwrites them and keeps no copy:"
+  for p in "${foreign[@]}"; do echo "  $p"; done
+  if [ "$(prompt_bool ORCH_OVERWRITE "Overwrite them" n)" != "true" ]; then
+    echo "Nothing was written. Move or rename them, then install again."
+    exit 1
+  fi
+fi
 if [ -n "$existing" ]; then
   if [ "${ORCH_NONINTERACTIVE:-0}" != "1" ]; then
     echo "Existing orchestration install found at:$existing"
@@ -465,6 +496,11 @@ if [ -n "$existing" ]; then
     echo "Aborted -- nothing was changed."
     exit 0
   fi
+fi
+if [ ${#foreign[@]} -gt 0 ]; then
+  for p in "${foreign[@]}"; do
+    case "$p" in */orchestration.json) rm -f "$p" ;; esac
+  done
 fi
 
 # ---- 4. workflow toggles -------------------------------------------------
@@ -476,8 +512,8 @@ ALLOW_TEST_WRITES="$(env_bool ORCH_ALLOW_TEST_WRITES n)"
 ALLOW_BUILD_SERVE="$(env_bool ORCH_ALLOW_BUILD_SERVE n)"
 
 # The validator only gets Edit/Write in its Claude tools allowlist when test
-# writes are on -- with the default off the harness keeps it read-only, so the
-# rule doesn't depend on the prompt being obeyed.
+# writes are on. That holds back the edit tools, not what Bash can write: that
+# part is a prompt rule.
 if [ "$ALLOW_TEST_WRITES" = "true" ]; then
   VALIDATOR_WRITE_TOOLS=", Edit, Write"
 else
@@ -488,7 +524,7 @@ fi
 
 INSTALL_DATE="$(date +%Y-%m-%d)"
 CLAUDE_VERSION="unknown -- run /orchestrate-sync"
-CODEX_VERSION="unknown -- run /orchestrate-sync"
+CODEX_VERSION="unknown -- run \$orchestrate-sync"
 if $WANT_CLAUDE && command -v claude >/dev/null 2>&1; then
   v="$(claude --version 2>/dev/null | head -n1 || true)"
   if [ -n "$v" ]; then CLAUDE_VERSION="$v"; fi
@@ -581,11 +617,25 @@ edited_knowledge() {
   rm -f "$tmp" "$tmp.ansi"
 }
 
+retire_knowledge() {
+  local src="$1" spec="$2" known line rel
+  [ -d "$spec/knowledge" ] || return 0
+  known="$(cat "$TEMPLATES/retired-knowledge.txt" "$spec/$KNOWLEDGE_HASHES" 2>/dev/null | tr -d '\r' || true)"
+  knowledge_hashes "$spec" | while IFS= read -r line; do
+    rel="${line#*  }"
+    if [ -f "$src/$rel" ]; then continue; fi
+    case "$known"$'\n' in
+      *"$line"$'\n'*) rm -f "$spec/$rel" ;;
+      *"  $rel"$'\n'*) printf '%s\n' "$rel" ;;
+    esac
+  done
+}
+
 install_spec() {
   local src="$TEMPLATES/orchestrator-spec" spec="$1/orchestrator-spec"
   local kept line rel py upgrading=false
   if [ -d "$spec/knowledge" ]; then upgrading=true; fi
-  kept="$(edited_knowledge "$src" "$spec")"
+  kept="$(edited_knowledge "$src" "$spec"; retire_knowledge "$src" "$spec")"
   copy_tree "$src" "$spec" "$kept"
   knowledge_hashes "$spec" | while IFS= read -r line; do
     rel="${line#*  }"
@@ -616,14 +666,19 @@ install_spec() {
 # fan-out anything here can select.
 REQUIRED_THREADS=8
 
-# The value of max_concurrent_threads_per_session inside the [agents] table,
-# or empty if the table has no such key. Scoped to that table so an identically
-# named key under another section cannot be mistaken for it.
+codex_agents_settings() {
+  LC_ALL=C tr -d '\r' < "$1" |
+    LC_ALL=C awk -v bom="$(printf '\357\273\277')" \
+                 -v name="[\"']?agents[\"']?[ \t]*" '
+      NR == 1 { sub("^" bom, "") }
+      { sub(/#.*/, "") }
+      /^[ \t]*\[/ { inside = ($0 ~ "^[ \t]*\\[[ \t]*" name "\\]") }
+      inside || $0 ~ "^[ \t]*" name "[.=]"'
+}
+
 codex_thread_limit() {
-  awk '/^[[:space:]]*\[agents\][[:space:]]*$/ {inside = 1; next}
-       /^[[:space:]]*\[/ {inside = 0}
-       inside' "$1" \
-    | sed -n 's/^[[:space:]]*max_concurrent_threads_per_session[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' \
+  codex_agents_settings "$1" | sed -n -E \
+    "s/^(.*[^[:alnum:]_])?(max_concurrent_threads_per_session|max_threads)[\"']?[[:space:]]*=[[:space:]]*([0-9]+).*/\2 = \3/p" \
     | head -n 1
 }
 
@@ -634,7 +689,7 @@ merge_codex_config() {
     mkdir -p "$(dirname "$codex_config")"
     printf '[agents]\nmax_concurrent_threads_per_session = %s\n' "$REQUIRED_THREADS" > "$codex_config"
     echo "Created $codex_config with a default [agents] table."
-  elif grep -q '^[[:space:]]*\[agents\][[:space:]]*$' "$codex_config"; then
+  elif [ -n "$(codex_agents_settings "$codex_config")" ]; then
     # Never modified -- an existing [agents] table is the user's. But there is
     # no reason to make them go read a number the installer can read.
     limit="$(codex_thread_limit "$codex_config")"
@@ -643,15 +698,17 @@ merge_codex_config() {
       echo "max_concurrent_threads_per_session. Add"
       echo "'max_concurrent_threads_per_session = $REQUIRED_THREADS' to it, or the"
       echo "manager may not get the $REQUIRED_THREADS parallel delegates it plans for."
-    elif [ "$limit" -lt "$REQUIRED_THREADS" ]; then
+    elif [ "${limit##* }" -lt "$REQUIRED_THREADS" ]; then
       echo "WARNING: $codex_config sets"
-      echo "max_concurrent_threads_per_session = $limit, below the $REQUIRED_THREADS parallel"
+      echo "$limit, below the $REQUIRED_THREADS parallel"
       echo "delegates the manager plans for. Raise it to $REQUIRED_THREADS or delegates will"
       echo "queue. Your config was not modified."
     fi
   else
+    cp -p "$codex_config" "$codex_config.before-orchestrate"
     printf '\n[agents]\nmax_concurrent_threads_per_session = %s\n' "$REQUIRED_THREADS" >> "$codex_config"
     echo "Appended [agents] table to $codex_config."
+    echo "The file as it was before: $codex_config.before-orchestrate"
   fi
 }
 
@@ -663,7 +720,7 @@ KEPT_CONFIG=""
 remove_retired_skills() {
   local dir="$1" name
   for name in $RETIRED_SKILLS; do
-    if [ -d "$dir/skills/$name" ]; then
+    if is_retired_skill "$dir/skills/$name"; then
       rm -rf "$dir/skills/$name"
       REMOVED_SKILLS="$REMOVED_SKILLS $dir/skills/$name"
     fi
@@ -678,16 +735,30 @@ REMOVED_SKILLS=""
 # A stale prompt-hashes.json would mismatch the new prompts on every upgrade,
 # so drop it; the next /orchestrate-sync re-blesses.
 install_config() {
-  local dir="$1"
+  local dir="$1" previous="${2:-}" py reapply
   rm -f "$dir/orchestrator-spec/prompt-hashes.json"
-  if [ -f "$dir/orchestration.json" ]; then
-    KEPT_CONFIG="$KEPT_CONFIG $dir"
-  else
+  if [ ! -f "$dir/orchestration.json" ]; then
     cp "$dir/orchestrator-spec/orchestration.template.json" "$dir/orchestration.json"
+    return
   fi
+  KEPT_CONFIG="$KEPT_CONFIG $dir"
+  reapply=(--reapply --dir "$dir")
+  if [ -n "$previous" ]; then reapply+=(--previous "$previous"); fi
+  py="$(find_python || true)"
+  if [ -n "$py" ] &&
+     "$py" -I "$TEMPLATES/orchestrator-spec/config-ui.py" "${reapply[@]}"; then
+    if [ -n "$previous" ]; then rm -rf "$previous"; fi
+    return
+  fi
+  echo "WARNING: the new agent files in $dir have the bundle's"
+  echo "models and effort, not the ones in your orchestration.json. With Python 3.7"
+  echo "or later installed, this writes yours into them:"
+  printf '  python3 -I %q' "$dir/orchestrator-spec/config-ui.py"
+  printf ' %q' "${reapply[@]}"
+  echo ""
 }
 
-# Machine-readable install facts. /orchestrate-sync's fast path compares
+# Machine-readable install facts. /orchestrate-sync compares
 # cliVersion against `claude --version` / `codex --version` and writes back
 # what it saw -- parsing prose out of a README was the previous design and it
 # referred to a line that did not exist.
@@ -712,6 +783,13 @@ fi
 
 if $WANT_CODEX; then
   mkdir -p "$TARGET_CODEX_DIR"
+  previous_roles=""
+  if [ -f "$TARGET_CODEX_DIR/orchestration.json" ]; then
+    previous_roles="$(mktemp -d)"
+    for f in "$TEMPLATES"/codex/agents/*.toml; do
+      cp "$TARGET_CODEX_DIR/agents/$(basename "$f")" "$previous_roles/" 2>/dev/null || true
+    done
+  fi
   agent_home_dir_current="$TARGET_CODEX_DIR"
   build_sed_opts
   install_spec "$TARGET_CODEX_DIR"
@@ -719,13 +797,13 @@ if $WANT_CODEX; then
   copy_tree "$TEMPLATES/codex/skills" "$TARGET_CODEX_DIR/skills"
   substitute "$TEMPLATES/codex/README-orchestration.template.md" "$TARGET_CODEX_DIR/README-orchestration.md"
   remove_retired_skills "$TARGET_CODEX_DIR"
-  install_config "$TARGET_CODEX_DIR"
+  install_config "$TARGET_CODEX_DIR" "$previous_roles"
   write_install_state "$TARGET_CODEX_DIR" codex
   merge_codex_config
 fi
 
-# One closing message. The next step is identical on both platforms, so
-# saying it twice in different words only makes it easier to skip.
+# One closing message: saying the same step twice in different words only
+# makes it easier to skip.
 TARGETS=""
 if $WANT_CLAUDE; then TARGETS="$TARGET_CLAUDE_DIR"; fi
 if $WANT_CODEX; then
@@ -754,12 +832,16 @@ if $WANT_CLAUDE; then UI_DIR="$TARGET_CLAUDE_DIR"; else UI_DIR="$TARGET_CODEX_DI
 UI_SCRIPT="$UI_DIR/orchestrator-spec/config-ui.py"
 PY_BIN="$(find_python || true)"
 
+SYNC="/orchestrate-sync"
+if ! $WANT_CLAUDE; then SYNC="\$orchestrate-sync"
+elif $WANT_CODEX; then SYNC="/orchestrate-sync in Claude Code and \$orchestrate-sync in Codex"; fi
+
 echo ""
-echo "Next: open a session and run /orchestrate-sync -- once per platform you"
-echo "installed. It reconciles tool allowlists, MCP routing and the capability"
-echo "deny list against THIS machine, and records the prompt hashes it checks"
-echo "against later. Recommended before your first real /orchestrate run; the"
-echo "bundle works without it, just conservatively."
+echo "Next: open a new session and run $SYNC."
+echo "It reconciles tool allowlists, MCP routing and the capability deny list"
+echo "against THIS machine, and records the prompt hashes it checks against"
+echo "later. Recommended before your first real run; the bundle works without"
+echo "it, just conservatively."
 
 if [ -n "$PY_BIN" ]; then
   echo ""

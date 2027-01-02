@@ -27,7 +27,7 @@ could be the one that changed something.
 
 ## Required context
 
-`architecture`, `coding`, `conventions`, `testing`.
+`architecture`, `coding`, `testing`, and the repository's own conventions.
 
 ## Execution steps
 

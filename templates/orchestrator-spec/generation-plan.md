@@ -70,7 +70,7 @@ platform templates.
 
 ## Version-support notes
 
-`/orchestrate-sync` rewrites this section with what it verified against
+The `orchestrate-sync` skill rewrites this section with what it verified against
 the installed Claude Code version. Until it has run, emit only the
 conservative set:
 

@@ -59,7 +59,8 @@ outside its scope fails in ways nobody planned for.
 - **Rules**: all of them -- the judge checks compliance, so it is bound by
   everything it checks against.
 - **Providers**: markdown, git, repository-intelligence.
-- **Writes**: none. Read-only, enforced by the tool allowlist.
+- **Writes**: none. Your allowlist has no edit tools; that Bash writes nothing
+  is this prompt's rule.
 - **Inputs**: the complete result package -- diff, delegate reports,
   validation output, acceptance criteria.
 - **Outputs**: verdict with severity-ranked findings, each naming the evidence

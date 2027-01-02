@@ -22,7 +22,7 @@ agents/*.toml.
 /orchestrate-sync, so the skill does not have to carry them as prose. Start
 migrates, blesses the prompt hashes if they are missing (before any edit, so a
 reworded prompt can never be blessed into the baseline), verifies, and prints
-one NEXT: line saying whether anything can have moved. Finish verifies again
+one NEXT: line saying what to do next. Finish verifies again
 and records what the CLI reported. Both are safe to re-run.
 
 --migrate brings an orchestration.json kept from an older bundle up to the
@@ -179,8 +179,7 @@ def check_json(root):
 
     # Two kinds of check, and the difference is the point. want() pins a value
     # that must never move: the schema this file is parsed against, and the two
-    # permission flags the whole design rests on -- delegates are held back by
-    # the harness, not by their prompts, and a bundle that lets those be
+    # permission flags the whole design rests on -- a bundle that lets those be
     # flipped is not the bundle that was reviewed. Everything else is a tuning
     # decision, so it is only checked for being sane; the config UI offers
     # exactly the values these two functions accept.
@@ -481,7 +480,7 @@ def check_prompt_hashes(root, is_codex):
             prompt_body(path_, root).encode("utf-8")).hexdigest()
         if actual != expected:
             fail("agents/%s: prompt body changed since it was blessed "
-                 "(expected %s, got %s). /orchestrate-sync may change "
+                 "(expected %s, got %s). The sync skill may change "
                  "frontmatter only. If the edit was deliberate, re-bless: "
                  "verify-install.py --bless <dir>"
                  % (os.path.basename(path_), expected[:14], actual[:14]))
@@ -955,15 +954,16 @@ def toml_get(path, keys):
         return dict((k, parsed.get(k)) for k in keys), parsed
     out = {}
     for k in keys:
-        m = re.search(r'(?m)^%s\s*=\s*"([^"]*)"' % re.escape(k), raw)
-        out[k] = m.group(1) if m else None
+        m = re.search(r'(?ms)^%s\s*=\s*(?:"""(.*?)"""|"([^"\n]*)")'
+                      % re.escape(k), raw)
+        out[k] = (m.group(1) or m.group(2)) if m else None
     return out, None
 
 
 AGENTS_LIMIT = re.compile(
-    r"^\s*\[agents\]\s*$(.*?)(?=^\s*\[|\Z)", re.M | re.S)
+    r"^\s*\[\s*agents\s*\]\s*(?:#[^\n]*)?$(.*?)(?=^\s*\[|\Z)", re.M | re.S)
 LIMIT_VALUE = re.compile(
-    r"^\s*max_concurrent_threads_per_session\s*=\s*(\d+)", re.M)
+    r"^\s*(max_concurrent_threads_per_session|max_threads)\s*=\s*(\d+)", re.M)
 
 
 def check_codex_threads(root, cfg):
@@ -987,11 +987,11 @@ def check_codex_threads(root, cfg):
             return
         table = AGENTS_LIMIT.search(text)
         value = LIMIT_VALUE.search(table.group(1)) if table else None
-        if value and int(value.group(1)) < want:
-            fail("config.toml: [agents] max_concurrent_threads_per_session is "
-                 "%s, below workflow.maximumParallelWorkers (%d) -- the "
-                 "manager would plan more subagents than Codex will run"
-                 % (value.group(1), want))
+        if value and int(value.group(2)) < want:
+            fail("config.toml: [agents] %s is %s, below "
+                 "workflow.maximumParallelWorkers (%d) -- the manager would "
+                 "plan more subagents than Codex will run"
+                 % (value.group(1), value.group(2), want))
         return
 
 
@@ -1114,8 +1114,9 @@ def sync_start(root, is_codex, cli_version):
     print("  recorded CLI version: %s" % (seen or "none yet"))
     print("  current  CLI version: %s" % (cli_version or "not supplied"))
     if cli_version and seen and cli_version.strip() == str(seen).strip():
-        print("NEXT: FAST-PATH -- the CLI has not moved since the last check. "
-              "Skip the discovery steps, report no drift, and finish.")
+        print("NEXT: SAME-VERSION -- the CLI has not moved since the last "
+              "check, so skip the field-support check. Plugins, skills and MCP "
+              "servers can still have changed: compare those.")
     elif not cli_version:
         print("NEXT: FULL-PASS -- no --cli-version was supplied, so the "
               "version cannot be ruled out as a source of drift.")

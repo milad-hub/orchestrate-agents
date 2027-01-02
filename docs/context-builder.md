@@ -82,25 +82,22 @@ in the manager prompt; the shape of it is the part worth explaining.
 
 | Delegate | Slice |
 |---|---|
-| `codebase-researcher` | everything except `rule/coding` and `rule/testing` |
-| `test-validator` | `rule/testing`, `rule/security`, `rule/git`, `memory/conventions` |
+| `codebase-researcher` | `rule/security`, `rule/git`, `rule/architecture`, `memory/domain`, `memory/integrations` |
+| `test-validator` | `rule/testing`, `rule/security`, `rule/git` |
 | `implementation-worker` | the full selected set |
 | `result-judge` | the full selected set |
 
 **The worker and the judge are not sliced.** That is deliberate, and it is where
 an obvious version of this feature goes wrong. The worker is bound by every
-rule, and needs `memory/decisions` in particular — the document carrying "no
-runtime dependency", which rules out a whole class of change a worker would
-otherwise make happily. The judge verifies against everything the worker was
-bound by; a judge holding less than the worker cannot tell a violation from a
-choice. Slicing either one trades correctness for context that was never the
-expensive part.
+rule, and needs the repository's own decision records in particular, because
+they rule out whole classes of change a worker would otherwise make happily.
+The judge verifies against everything the worker was bound by; a judge holding
+less than the worker cannot tell a violation from a choice. Slicing either one
+trades correctness for context that was never the expensive part.
 
 The saving is real only where scope is genuinely narrow: the validator carries
-four documents instead of ten, and the researcher drops the two rules about
-writing code it will never write. Measured across a six-delegate run that is
-roughly a fifth of the knowledge cost — worth having, and much less than
-slicing every role would appear to offer.
+three rules, and the researcher drops the two about writing code it will never
+write.
 
 **Security-band documents ignore the table.** Anything at `precedence` 80–100
 reaches every delegate. The researcher greps untrusted repository files, which

@@ -46,10 +46,10 @@ settings, so the manager runs at the top level, invoked via the
 ## 3. Configuration table
 
 Shipped defaults — see your `orchestration.json` for the authoritative
-current values. `/orchestrate-sync` owns reasoning effort and any model
+current values. `$orchestrate-sync` owns reasoning effort and any model
 pin: it verifies on every run that this table, the `.toml` files and
 `orchestration.json` agree, and asks you only when something moved — then
-writes the answer to all of them together. Run `/orchestrate-sync models`
+writes the answer to all of them together. Run `$orchestrate-sync models`
 to change them deliberately. It may also adjust the deny list; it never changes workflow limits or permission policy without
 asking:
 
@@ -63,13 +63,13 @@ asking:
 
 "Session default unless overridden": each `.toml` ships with its `model`
 line commented out, so the subagent inherits whatever model your Codex
-session is configured to use. Run `/orchestrate-sync` to pin a specific
+session is configured to use. Run `$orchestrate-sync` to pin a specific
 model per role — the installer does not ask, because model IDs change too
 often to bake into a shell script and only a live session can see which
 ones your account has.
 
 `orchestrator-spec/verify-install.py` is the executable definition of this
-install's invariants; `/orchestrate-sync` runs it instead of re-checking
+install's invariants; `$orchestrate-sync` runs it instead of re-checking
 them by eye, and you can run it yourself at any time:
 `python3 {{CODEX_DIR}}/orchestrator-spec/verify-install.py {{CODEX_DIR}}`
 
@@ -206,9 +206,9 @@ asserting one that is not present.
 ## 4. Launch
 
 - `codex` — start a normal session, then invoke the skill:
-  `/orchestrate <task>` or `$orchestrate <task>` (both trigger forms are
-  supported by Codex's Skills system).
-  Example: `/orchestrate add a password-reset flow with tests`.
+  `$orchestrate <task>`. Codex calls skills with `$`, not with `/`; `/skills`
+  lists the ones it found.
+  Example: `$orchestrate add a password-reset flow with tests`.
 - Not the default behavior; nothing about your normal Codex usage changes
   unless you invoke the skill.
 
@@ -329,7 +329,7 @@ Dependency additions require manager sanction.
 
 None by default. `orchestration.json`'s `capabilities.explicitDeny` is
 empty — this bundle makes no assumption about what's installed or connected
-on this machine. Run `/orchestrate-sync` (required, see §16) to populate it
+on this machine. Run `$orchestrate-sync` (required, see §16) to populate it
 from what's actually on this installation. Delegates are told to honour it;
 Codex does not enforce it.
 
@@ -337,7 +337,7 @@ Codex does not enforce it.
 
 - Fields not added speculatively: anything beyond `name`, `description`,
   `developer_instructions`, `model`, `model_reasoning_effort`,
-  `sandbox_mode` — add only when `/orchestrate-sync`
+  `sandbox_mode` — add only when `$orchestrate-sync`
   confirms a new field is real and demonstrably improves enforcement.
 - Per-role sandbox, MCP and write restrictions: unsupported (see §5, §6).
 - Subagent-spawns-subagent nesting: not used/not relied upon — this
@@ -348,14 +348,14 @@ Codex does not enforce it.
 
 Codex installations vary — connected MCP servers, installed skills,
 subagent-field support, sandbox behavior. This bundle ships without
-assumptions about any of that; `/orchestrate-sync` inspects *this*
+assumptions about any of that; `$orchestrate-sync` inspects *this*
 installation and reconciles `capabilities.explicitDeny` accordingly. Run it after install and
 periodically thereafter (new Codex CLI version, MCP servers
 added/removed).
 
 ## 16. Maintenance
 
-**Run `/orchestrate-sync` now, right after installing** — it's what
+**Run `$orchestrate-sync` now, right after installing** — it's what
 populates the deny list for this machine; the bundle works before that too.
 
 To customize further: edit specs in `{{CODEX_DIR}}/orchestrator-spec/`,
@@ -364,7 +364,7 @@ then ask your session to regenerate the runtime files per
 
 ## 17. Troubleshooting
 
-- `/orchestrate` not found → confirm
+- `$orchestrate` not found → confirm
   `{{CODEX_DIR}}/skills/orchestrate/SKILL.md` exists; restart the
   session.
 - Subagent not found → confirm the corresponding `.toml` exists under
@@ -377,7 +377,7 @@ then ask your session to regenerate the runtime files per
   REJECTs on missing evidence by design.
 - Manager ran as a spawned subagent, lost its pipeline → don't invoke
   `task-orchestrator` as a subagent from elsewhere; always enter via
-  `/orchestrate` in the top-level session, or `codex` directly followed
+  `$orchestrate` in the top-level session, or `codex` directly followed
   by the skill invocation.
 - `[agents]` warning during install → `~/.codex/config.toml` already had
   an `[agents]` section, which the installer never rewrites; verify
@@ -389,21 +389,21 @@ then ask your session to regenerate the runtime files per
 
 ## 18. Example workflows
 
-- **Feature implementation**: `/orchestrate add a cancel-subscription
+- **Feature implementation**: `$orchestrate add a cancel-subscription
   flow with unit tests` → researcher maps components/services → worker
   (in your checkout) implements + specs → validator runs scoped tests →
   judge audits diff vs project conventions.
-- **Bug investigation**: `/orchestrate find root cause of the duplicated
+- **Bug investigation**: `$orchestrate find root cause of the duplicated
   validation error on the checkout page (investigate only)` →
   researchers in parallel; no workers; consolidated analysis; judge
   checks evidence.
-- **Security review**: `/orchestrate security-review the auth middleware
+- **Security review**: `$orchestrate security-review the auth middleware
   changes on this branch` → researcher + validator evidence, judge on
   findings quality.
-- **Test generation**: `/orchestrate add full spec coverage for the
+- **Test generation**: `$orchestrate add full spec coverage for the
   payment service` → validator-led; worker only if production seams are
   needed.
-- **Build failure**: `/orchestrate diagnose why the build fails on this
+- **Build failure**: `$orchestrate diagnose why the build fails on this
   branch` → AGENTS.md command restrictions (if any) respected; agents
   inspect configs/logs first.
 - **Serve/runtime verification**: worker/validator start serve, capture

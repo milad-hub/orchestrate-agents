@@ -12,7 +12,7 @@
 
 ## Flow
 
-1. User task arrives (via `/orchestrate <task>` or `claude --agent task-orchestrator`).
+1. User task arrives (via the `orchestrate` skill, or `claude --agent task-orchestrator`).
 2. Manager reads `{{AGENT_HOME_DIR}}/orchestration.json`, then classifies the
    task (trivial / moderate / complex) before spending anything on discovery.
 3. Scaled to that class, the manager discovers instructions

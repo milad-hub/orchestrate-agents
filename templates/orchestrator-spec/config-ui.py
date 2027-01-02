@@ -62,18 +62,16 @@ ROLE_LABELS = {
 # install that fails its own verifier on the next run.
 # Three values verify-install.py pins outright, for two different reasons.
 # schemaVersion is not a setting -- it says which layout the file is parsed
-# against. The other two are the harness guardrails the whole design rests on:
-# delegates are held back by the permission system rather than by their
-# prompts, so these stay a deliberate hand edit, not something a browser tab
-# can switch off. Everything else that used to sit here is now editable and
-# merely bounded.
+# against. The other two are rules the whole design rests on, so these stay a
+# deliberate hand edit, not something a browser tab can switch off. Everything
+# else that used to sit here is now editable and merely bounded.
 LOCKED = (
     ("schemaVersion", "Schema version",
      "Which orchestration.json layout this is. Bumped by an upgrade, not by you."),
     ("permissions.allowBypassPermissions", "Allow permission bypass",
-     "Off, and not switchable here. Delegates never run with the permission "
-     "prompt disabled -- that is what stops a prompt being the only thing "
-     "between an agent and your machine."),
+     "Off, and not switchable here. A rule for the agents: none may ask to "
+     "work without permission prompts. They run in the permission mode of "
+     "your session, which this page does not change."),
     ("permissions.allowDestructiveGit", "Allow destructive git",
      "Off, and not switchable here. No reset --hard, no force push, no "
      "history rewriting."),
@@ -96,7 +94,7 @@ def build_fields(is_codex):
         out.append(field(
             "note.codexModels", cat, "Models are a session setting on Codex.",
             "Every subagent runs on the model of the session that spawned it "
-            "unless its .toml pins one, which /orchestrate-sync models does. "
+            "unless its .toml pins one, which $orchestrate-sync models does. "
             "Reasoning effort is per-agent, and is set here.", "note"))
         for key, label in ROLE_LABELS.items():
             # The Codex manager is the top-level session, not a subagent:
@@ -126,8 +124,7 @@ def build_fields(is_codex):
               "validator.allowTestWrites and commands.allowTestFileCreation "
               "together")
     if not is_codex:
-        tw_sub += (", and grants the validator Edit and Write in its tools "
-                   "allowlist -- the harness enforces it, not the prompt")
+        tw_sub += ", and adds Edit and Write to the validator's tools"
     out.append(field("group.testWrites", cat, "Allow test-file writes",
                      tw_sub + ".", "toggle"))
     out.append(field("group.buildCommands", cat, "Allow build commands",
@@ -299,7 +296,7 @@ def build_fields(is_codex):
                      "Capabilities always offered to delegates, whatever the "
                      "policy says. One per line.", "list"))
     out.append(field("capabilities.explicitDeny", cat, "Explicit deny list",
-                     "Capabilities never offered. /orchestrate-sync adds "
+                     "Capabilities never offered. The sync skill adds "
                      "servers it finds are gone. One per line.", "list"))
 
     cat = "Enforced by verify-install.py"
@@ -603,6 +600,9 @@ class Batch(object):
 
     def flush(self):
         save_json(self.root, self.json)
+        self.flush_files()
+
+    def flush_files(self):
         for path, text in sorted(self.files.items()):
             write_text(path, text)
 
@@ -640,7 +640,7 @@ def set_frontmatter(path, key, value, batch=None):
     text = batch.read(path) if batch else read_text(path)
     pattern = re.compile(r"(?m)^%s:[ \t]*.*$" % re.escape(key))
     if pattern.search(text):
-        updated = pattern.sub("%s: %s" % (key, value), text, count=1)
+        updated = pattern.sub(lambda m: "%s: %s" % (key, value), text, count=1)
         if batch:
             batch.write(path, updated)
         else:
@@ -651,7 +651,8 @@ def set_toml_key(path, key, value, batch=None):
     text = batch.read(path) if batch else read_text(path)
     pattern = re.compile(r'(?m)^%s[ \t]*=[ \t]*".*"[ \t]*$' % re.escape(key))
     if pattern.search(text):
-        updated = pattern.sub('%s = "%s"' % (key, value), text, count=1)
+        updated = pattern.sub(lambda m: '%s = "%s"' % (key, value), text,
+                              count=1)
         if batch:
             batch.write(path, updated)
         else:
@@ -661,8 +662,8 @@ def set_toml_key(path, key, value, batch=None):
 def set_validator_write_tools(root, allowed, batch=None):
     """Grant or withhold Edit/Write in the validator's Claude allowlist.
 
-    The prompt says the validator must not touch production source; this is
-    what makes it true when the prompt is ignored, so it moves with the flag
+    The prompt says the validator must not touch production source; this
+    withholds the edit tools as well (Bash stays), so it moves with the flag
     rather than being a second thing to remember.
     """
     path = os.path.join(root, "agents", "test-validator.md")
@@ -683,6 +684,63 @@ def set_validator_write_tools(root, allowed, batch=None):
         batch.write(path, updated)
     else:
         write_text(path, updated)
+
+
+def write_role(root, is_codex, key, attr, value, batch=None):
+    stem = ROLE_STEMS[key]
+    if is_codex:
+        set_toml_key(os.path.join(root, "agents", stem + ".toml"),
+                     "model_reasoning_effort", value, batch=batch)
+        set_readme_cell(root, stem, 1, value, batch=batch)
+        return "orchestration.json, agents/%s.toml, README table" % stem
+    agent = os.path.join(root, "agents", stem + ".md")
+    if attr == "model":
+        set_frontmatter(agent, "model", value, batch=batch)
+        set_readme_cell(root, stem, 1, value, batch=batch)
+    else:
+        set_frontmatter(agent, "effort", value, batch=batch)
+        set_readme_cell(root, stem, 2, value, batch=batch)
+    return "orchestration.json, agents/%s.md, README table" % stem
+
+
+def carry_model_pin(root, stem, previous, batch):
+    old = os.path.join(previous, stem + ".toml")
+    if not os.path.isfile(old):
+        return
+    settings = re.sub(r'(?s)^developer_instructions = """.*?"""', "",
+                      read_text(old), flags=re.M)
+    pin = re.search(r"(?m)^model[ \t]*=.*$", settings)
+    if pin:
+        path = os.path.join(root, "agents", stem + ".toml")
+        batch.write(path, re.sub(r"(?m)^# model = .*$", lambda m: pin.group(0),
+                                 batch.read(path), count=1))
+
+
+PLAIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*")
+
+
+def reapply_settings(root, is_codex, previous=None):
+    batch = Batch(root)
+    attrs = ("desiredEffort",) if is_codex else ("model", "desiredEffort")
+    for key, stem in ROLE_STEMS.items():
+        if is_codex and key == "orchestrator":
+            continue
+        for attr in attrs:
+            value = dig(batch.json, "%s.%s" % (key, attr))
+            if not value:
+                continue
+            if not PLAIN_NAME.fullmatch(str(value)):
+                raise ValueError("%s.%s is not a plain name: %r"
+                                 % (key, attr, value))
+            write_role(root, is_codex, key, attr, value, batch=batch)
+        if is_codex and previous:
+            carry_model_pin(root, stem, previous, batch)
+    widened = (not is_codex
+               and dig(batch.json, "validator.allowTestWrites") is True)
+    if not is_codex:
+        set_validator_write_tools(root, widened, batch=batch)
+    batch.flush_files()
+    return widened
 
 
 def apply_setting(root, is_codex, fid, value, batch=None):
@@ -730,20 +788,7 @@ def apply_setting(root, is_codex, fid, value, batch=None):
         _, key, attr = fid.split(".", 2)
         put(data, "%s.%s" % (key, attr), value)
         commit()
-        stem = ROLE_STEMS[key]
-        if is_codex:
-            set_toml_key(os.path.join(root, "agents", stem + ".toml"),
-                         "model_reasoning_effort", value, batch=batch)
-            set_readme_cell(root, stem, 1, value, batch=batch)
-            return "orchestration.json, agents/%s.toml, README table" % stem
-        agent = os.path.join(root, "agents", stem + ".md")
-        if attr == "model":
-            set_frontmatter(agent, "model", value, batch=batch)
-            set_readme_cell(root, stem, 1, value, batch=batch)
-        else:
-            set_frontmatter(agent, "effort", value, batch=batch)
-            set_readme_cell(root, stem, 2, value, batch=batch)
-        return "orchestration.json, agents/%s.md, README table" % stem
+        return write_role(root, is_codex, key, attr, value, batch=batch)
 
     if fid == "group.testWrites":
         for path in ("worker.allowTestWrites", "validator.allowTestWrites",
@@ -1167,6 +1212,10 @@ function status(text, kind) {
   bar.querySelector(".msg").textContent = text;
 }
 
+function syncCommand(target) {
+  return (target.id === "codex" ? "$" : "/") + "orchestrate-sync";
+}
+
 function placeLine() {
   const on = document.querySelector(".tab.on");
   const line = document.querySelector(".tabline");
@@ -1182,7 +1231,7 @@ function placeLine() {
 function gate(target) {
   const g = el("div", "gate");
   g.appendChild(el("div", "gate-glyph", "\u2298"));
-  g.appendChild(el("h3", null, "Run /orchestrate-sync first"));
+  g.appendChild(el("h3", null, "Run " + syncCommand(target) + " first"));
   const p = el("p");
   p.appendChild(document.createTextNode("This install has not been "
     + "reconciled against this machine yet, so its tool allowlists, MCP "
@@ -1197,7 +1246,7 @@ function gate(target) {
   steps.appendChild(one);
   const two = el("li");
   two.appendChild(document.createTextNode("Run "));
-  two.appendChild(el("code", null, "/orchestrate-sync"));
+  two.appendChild(el("code", null, syncCommand(target)));
   two.appendChild(document.createTextNode("."));
   steps.appendChild(two);
   steps.appendChild(el("li", null, "Come back and check again."));
@@ -1210,7 +1259,7 @@ function gate(target) {
       render();
       const t = s.targets.find(x => x.id === ACTIVE);
       status(t && t.sync.synced ? "synced - settings unlocked"
-             : "still not synced - /orchestrate-sync has not run yet",
+             : "still not synced - " + syncCommand(target) + " has not run yet",
              t && t.sync.synced ? "good" : "");
     });
   };
@@ -1416,7 +1465,7 @@ function mountBackup(target) {
       if (data.error) { status(data.error, "bad"); return; }
       if (!data.installs.length) {
         status("nothing to export - no install here is reconciled yet. "
-               + "Run /orchestrate-sync first.", "warn");
+               + "Run " + syncCommand(target) + " first.", "warn");
         return;
       }
       const url = URL.createObjectURL(new Blob(
@@ -1467,8 +1516,8 @@ function mountBackup(target) {
           notes.push("not installed here: " + absent.join(", "));
         }
         status(n + " setting(s) restored into " + into.join(", ")
-               + ". Run /orchestrate-sync if this machine has not been "
-               + "reconciled yet."
+               + ". Run " + syncCommand(target) + " if this machine has not "
+               + "been reconciled yet."
                + (notes.length ? " Skipped: " + notes.join("; ") : ""),
                notes.length ? "warn" : "good");
       }).catch(e => status(String(e), "bad"));
@@ -1481,7 +1530,7 @@ function mountBackup(target) {
   out.title = "Write every synced install's settings to one JSON file.";
   into.title = "Restore settings from a file exported on another machine. "
              + "Tool allowlists and MCP routing are not carried -- "
-             + "/orchestrate-sync derives those per machine.";
+             + syncCommand(target) + " derives those per machine.";
   row.appendChild(into);
   row.appendChild(out);
   row.appendChild(pick);   // the hidden input the Import button clicks
@@ -1994,8 +2043,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         pid, label, directory = target
         if not sync_status(directory)["synced"]:
-            self.send_json({"error": "/orchestrate-sync has not run for this "
-                                     "install yet, so its settings are hidden"},
+            self.send_json({"error": "the orchestrate-sync skill has not run "
+                                     "for this install yet, so its settings "
+                                     "are hidden"},
                            409)
             return
         is_codex = pid == "codex"
@@ -2042,9 +2092,9 @@ def serve(root, port, open_browser):
     print("Managing: %s" % ", ".join("%s (%s)" % (t[1], t[2]) for t in targets))
     unsynced = [t[1] for t in targets if not sync_status(t[2])["synced"]]
     if unsynced:
-        print("Note: /orchestrate-sync has not run yet for %s, so the settings"
+        print("Note: the orchestrate-sync skill has not run yet for %s, so the"
               % ", ".join(unsynced))
-        print("      shown are the bundle's defaults, not this machine's.")
+        print("      settings shown are the bundle's defaults, not this machine's.")
     print("Serving  %s" % url)
     print("Stop with Ctrl-C.")
     if open_browser:
@@ -2066,8 +2116,26 @@ def main(argv=None):
                     help="port to serve on (default: any free port)")
     ap.add_argument("--no-browser", action="store_true",
                     help="do not open a browser")
+    ap.add_argument("--reapply", action="store_true",
+                    help="write orchestration.json into the agent files of "
+                         "--dir and exit; the installer does this after an "
+                         "upgrade")
+    ap.add_argument("--previous", metavar="FOLDER",
+                    help="with --reapply: the Codex role files from before the "
+                         "upgrade, whose pinned models are kept")
     args = ap.parse_args(argv)
-    return serve(os.path.abspath(args.dir), args.port, not args.no_browser)
+    root = os.path.abspath(args.dir)
+    if args.reapply:
+        try:
+            if reapply_settings(root, os.path.basename(root) == ".codex",
+                                args.previous):
+                print("Your orchestration.json allows test-file writes, so "
+                      "test-validator gets Edit and Write.")
+        except (OSError, ValueError) as exc:
+            print("Could not apply orchestration.json: %s" % exc)
+            return 1
+        return 0
+    return serve(root, args.port, not args.no_browser)
 
 
 if __name__ == "__main__":

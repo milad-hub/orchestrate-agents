@@ -27,8 +27,8 @@ that assumes the suite passes is reviewing a claim.
 
 ## Required context
 
-`coding`, `architecture`, `security`, `testing`, `conventions`, and the
-repository's own instruction files — which outrank all of them.
+`coding`, `architecture`, `security`, `testing`, and the repository's own
+conventions and instruction files — which outrank all of them.
 
 ## Execution steps
 

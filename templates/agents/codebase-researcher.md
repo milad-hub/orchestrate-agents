@@ -48,7 +48,8 @@ outside its scope fails in ways nobody planned for.
 - **Skills**: debugging (identification only).
 - **Rules**: coding, architecture, testing, security.
 - **Providers**: markdown, git, repository-intelligence.
-- **Writes**: none. Read-only, enforced by the tool allowlist.
+- **Writes**: none. Your allowlist has no edit tools; that Bash writes nothing
+  is this prompt's rule, and the manager checks it.
 - **Inputs**: task packet with a research scope, resolved knowledge, deadline.
 - **Outputs**: evidence with file:line references, risks, recommended
   approach, unknowns, status.

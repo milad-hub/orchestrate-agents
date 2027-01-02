@@ -10,25 +10,24 @@ until all three have failed.
 
 ## Procedure
 
-### 0. Fast path
+### 0. Check the install
 
-Most runs find nothing. Establish that cheaply before spending anything, and
-let the verifier do the ordering -- it migrates before it checks, and records
+Let the verifier do the ordering -- it migrates before it checks, and records
 the prompt hashes before anything can edit them.
 
 1. Run, with the version string `codex --version` prints:
    `PY {{CODEX_DIR}}/orchestrator-spec/verify-install.py --sync-start {{CODEX_DIR}} --cli-version "<version>"`
    It migrates an older config, records the prompt-body hashes if this is the
    first run, verifies the install, and prints one `NEXT:` line.
-2. Obey that line. `NEXT: FAST-PATH` means nothing can have moved: skip to
-   step 4, report no drift, stop. `NEXT: STOP` means fix what it listed
-   before doing anything else -- never by editing a prompt body to make a
-   check pass. Only `NEXT: FULL-PASS` continues into steps 1-3.
+2. Obey that line. `NEXT: STOP` means fix what it listed before doing
+   anything else -- never by editing a prompt body to make a check pass.
+   `NEXT: SAME-VERSION` skips one check in step 1, TOML field support.
+   Compare everything else in steps 1-3 on every run: plugins, skills and MCP
+   servers change without a new CLI version. Whatever the user asked for, such
+   as `models` or test writes, is done either way.
 3. If none of `python3`, `python`, `py -3` runs, do the same work by hand:
    read `install-state.json`, compare `cliVersion`, and treat a missing
    `orchestrator-spec/prompt-hashes.json` as a first run.
-
-Steps 1-3 below are for the case where something actually moved.
 
 ### 1. Re-inspect the installation (live, read-only)
 
@@ -97,7 +96,7 @@ content that hasn't drifted.
   README configuration table agree. Raise the question with the user only
   when: the verifier reports a disagreement; a pinned model no longer exists
   on this account; a materially better option has appeared; or the user
-  asked for it (`/orchestrate-sync models`). Otherwise state the current
+  asked for it (`$orchestrate-sync models`). Otherwise state the current
   assignment in one line of step 5 and change nothing -- a reconciler that
   asks the same question every run is a round-trip that buys nothing.
 

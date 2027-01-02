@@ -1,24 +1,26 @@
-# /orchestrate-sync skill spec
+# orchestrate-sync skill spec
 
 Location: `{{AGENT_HOME_DIR}}/skills/orchestrate-sync/SKILL.md` (global user
 skill). On Codex the body lives in
 `references/orchestrate-sync-body.md` beside it, because the Codex skill
 file carries the procedure by reference rather than inline.
-Invocation: `/orchestrate-sync` (also "sync orchestrate", "update
-orchestrate"). `/orchestrate-sync models` asks about model and effort
-deliberately.
+Invocation: `/orchestrate-sync` in Claude Code, `$orchestrate-sync` in Codex
+(also "sync orchestrate", "update orchestrate"). With `models` after it, it
+asks about model and effort deliberately.
 
 ## Behavior
 
 Maintenance, not execution: it reconciles what is installed against the
 machine it is installed on, and changes nothing that has not drifted.
 
-- Fast path first. `verify-install.py --sync-start` migrates an older
+- Verifier first. `verify-install.py --sync-start` migrates an older
   `orchestration.json`, records the prompt-body hashes on a first run,
-  verifies the install, and prints one `NEXT:` line — `FAST-PATH` (stop),
-  `STOP` (fix what it listed), or `FULL-PASS` (re-inspect). The verifier
-  orders the work so nothing can edit a prompt body before its hash is
-  recorded.
+  verifies the install, and prints one `NEXT:` line — `STOP` (fix what it
+  listed), `FULL-PASS` (re-inspect), or `SAME-VERSION` (re-inspect, without
+  the field-support check). The verifier orders the work so nothing can edit
+  a prompt body before its hash is recorded.
+- Plugins, skills and MCP servers are compared on every run: they change
+  without a new CLI version. Whatever the user asked for is done either way.
 - Live, read-only discovery: enabled/disabled plugins, connected vs
   configured-but-failed MCP servers, the session's skill and agent
   listings, and — only when the CLI version moved — which frontmatter
@@ -44,4 +46,5 @@ instead of changing them.
 ## Frontmatter
 
 `name: orchestrate-sync`, `description` scoped to re-syncing the
-installation, and explicitly not to running tasks — that is `/orchestrate`.
+installation, and explicitly not to running tasks — that is the
+`orchestrate` skill.

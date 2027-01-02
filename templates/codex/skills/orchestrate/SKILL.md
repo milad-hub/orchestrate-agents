@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Multi-agent orchestration: manager plans, spawns researcher/worker/validator subagents, independent judge reviews complex or high-risk work. Use for substantial multi-step tasks via /orchestrate or $orchestrate. Not for trivial single-step requests."
+description: "Multi-agent orchestration: manager plans, spawns researcher/worker/validator subagents, independent judge reviews complex or high-risk work. Use for substantial multi-step tasks via $orchestrate. Not for trivial single-step requests."
 ---
 
 # Orchestrate
@@ -40,10 +40,10 @@ top-level session, not a delegate.
 - Before adopting the role, run
   `{{CODEX_DIR}}/orchestrator-spec/verify-install.py {{CODEX_DIR}}` with the
   first of `python3`, `python`, `py -3` that runs. If it fails, report what
-  it names and ask whether to continue or run `/orchestrate-sync` first --
+  it names and ask whether to continue or run `$orchestrate-sync` first --
   a broken delegate config is cheaper to catch here than three
   steps into a workflow. Once per session is enough: nothing between two
-  `/orchestrate` runs in the same session moves what it checks, so skip it
+  `$orchestrate` runs in the same session moves what it checks, so skip it
   if you already ran it here. Skip it too if no Python is available.
 - If `{{CODEX_DIR}}/agents/task-orchestrator.md` or the 4 delegate
   subagent configs are missing, report that the orchestration system is

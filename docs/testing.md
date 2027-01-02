@@ -5,6 +5,7 @@
 [verify-install-negative.py](../tests/verify-install-negative.py),
 [check-drift.py](../tests/check-drift.py),
 [config-ui-test.py](../tests/config-ui-test.py),
+[upgrade-settings-test.py](../tests/upgrade-settings-test.py),
 [proposal-gate-test.py](../tests/proposal-gate-test.py)
 
 There is nothing to unit-test in the usual sense: the product is markdown, JSON
@@ -17,7 +18,8 @@ throwaway directory and asserts properties of the result.
 check what only a fresh install can: the shipped default values, the rendered
 models, no leftover `{{TOKENS}}`, no Claude-specific names in the Codex tree,
 uninstall removing the bundle and nothing else, bootstrap installing without a
-clone.
+clone. They also cover what a second run must not lose: your settings, your
+knowledge files, your own agents of the same names and your Codex `config.toml`.
 
 Two suites because bash and PowerShell installers are separate implementations.
 One passing says nothing about the other.
@@ -36,8 +38,9 @@ which is worse than the drift it prevents.
 
 **check-drift.py** — compares the platform trees structurally: heading layout,
 numbered-step counts, status vocabulary derived from `policies/reporting.md`.
-Also checks that documentation names spec files that exist, and that the
-defaults listed in `/orchestrate-sync` are the ones that ship.
+Also checks that documentation names spec files that exist, that the defaults
+listed in `/orchestrate-sync` are the ones that ship, and that the Codex tree
+calls skills with `$`, because Codex has no `/orchestrate`.
 
 Structural, not phrase-matching: it catches a section added to one tree and not
 the other, which is the realistic failure. It cannot see a rule both trees drop
@@ -51,6 +54,10 @@ be named by a prompt.
 
 That second one earns its keep. It caught `knowledge.allowProposals` shipping as
 a control no prompt read — a switch that changed nothing.
+
+**upgrade-settings-test.py** — changes settings in an install, and after an
+upgrade checks that the new agent files still have them. Used by both smoke
+suites.
 
 **proposal-gate-test.py** — the learning loop is the one place an agent may
 author knowledge, so it is the one place a bad rule could install itself. Three

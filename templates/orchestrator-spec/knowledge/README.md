@@ -16,7 +16,7 @@ ranking them in would spend a run's budget on documents it cannot use.
 
 | Directory | Holds | Written by |
 |---|---|---|
-| `memory/` | What the project is: overview, architecture, decisions, glossary, conventions, business rules, domain, integrations | Humans, and agents via proposals |
+| `memory/` | What the repository under work is about: business rules, domain, integrations. Ships empty | Humans, and agents via proposals |
 | `rules/` | Constraints an agent must satisfy: coding, testing, git, architecture, security | Humans |
 | `rules/examples/` | Illustrations of technology-scoped rules. Not installed knowledge — excluded from the manifest | Humans |
 | `skills/` | Reusable procedures agents invoke by name | Humans |
@@ -49,10 +49,14 @@ precedence: 40
 The field names use no hyphens or underscores on purpose: the same minimal parser
 that reads agent frontmatter reads these, and it recognizes plain lowercase keys.
 
-Identity is `category` plus `id`, not `id` alone. `memory/architecture.md` describes what
-this bundle's architecture *is*; `rules/architecture.md` constrains what a change to it
-may do. They are different documents about the same subject, and forcing one of them to
-carry a qualified name would make the qualifier the only thing distinguishing them.
+Identity is `category` plus `id`, not `id` alone. `rules/security.md` constrains what any
+change may do; `skills/security.md` is the procedure for a security review. They are
+different documents about the same subject, and forcing one of them to carry a qualified
+name would make the qualifier the only thing distinguishing them.
+
+Nothing in this tree describes the bundle itself. It is installed once for every
+repository on the machine, so a run would take such a document for a description of the
+repository it is working in.
 
 ### Applicability tokens
 

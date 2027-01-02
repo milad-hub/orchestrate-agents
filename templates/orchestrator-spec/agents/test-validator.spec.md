@@ -33,7 +33,7 @@ unexecuted tests as passing.
   issue a verdict.
 - Workflows: validation after implementation.
 - Skills: testing.
-- Rules: testing, security, conventions. Providers: markdown, git,
+- Rules: testing, security. Providers: markdown, git,
   repository-intelligence.
 - Writes: never production source; tests/fixtures/snapshots only when enabled
   and the allowlist carries Edit/Write.

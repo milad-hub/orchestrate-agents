@@ -183,6 +183,12 @@ for needle, path, must_be_present in INVARIANTS:
         failures.append("%s: %r must be %s" % (
             path, needle, "present" if must_be_present else "absent"))
 
+SLASH_COMMAND = re.compile(r"(?<![\w}./-])/orchestrate")
+for path in sorted((ROOT / "templates/codex").rglob("*.*")):
+    if SLASH_COMMAND.search(path.read_text(encoding="utf-8")):
+        failures.append("%s names /orchestrate, but Codex calls skills with $"
+                        % path.relative_to(ROOT).as_posix())
+
 # docs/ explains the spec rather than restating it, so every page names the
 # spec files that own its subject. A page pointing at a file that no longer
 # exists is documentation that has silently stopped describing anything --

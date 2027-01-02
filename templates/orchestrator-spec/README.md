@@ -25,8 +25,8 @@ describe the runtime files as generated from these specs alone.
 | `instructions/` | Instruction-hierarchy governance and instruction precedence |
 | `policies/` | Permissions, routing, testing, judging, security, etc. |
 | `agents/` | Per-agent full specifications |
-| `skill/orchestrate.spec.md` | `/orchestrate` entry-point skill spec |
-| `skill/orchestrate-sync.spec.md` | `/orchestrate-sync` maintenance skill spec |
+| `skill/orchestrate.spec.md` | Spec of the `orchestrate` skill, the entry point |
+| `skill/orchestrate-sync.spec.md` | Spec of the `orchestrate-sync` skill, for maintenance |
 | `verify-install.py` | The install's invariants, as runnable code |
 | `config-ui.py` | The browser settings UI |
 
@@ -50,16 +50,17 @@ Validation steps are in `generation-plan.md`.
 
 ## Keeping it current
 
-Run `/orchestrate-sync` to re-sync this spec and the runtime files
-against the live CLI installation (version, plugins, MCP servers, agent
-config-field support). This directory ships to both Claude Code and Codex
-CLI, so nothing here is specific to either. It edits narrowly — only what's
+Run `/orchestrate-sync` in Claude Code, or `$orchestrate-sync` in Codex, to
+re-sync this spec and the runtime files against the live CLI installation
+(version, plugins, MCP servers, agent config-field support). This directory
+ships to both Claude Code and Codex CLI, so nothing here is specific to
+either. It edits narrowly — only what's
 actually drifted — and never touches workflow limits or permission policy
 without asking.
 
 `orchestrator-spec/verify-install.py` is the executable definition of this
 install's invariants; `install-state.json` records the platform, bundle
-version and last-checked CLI version that `/orchestrate-sync` reads. It
+version and last-checked CLI version that the sync skill reads. It
 also carries the schema migration (`--migrate`, from schemaVersion 1 or 2)
 and the prompt-body blessing (`--bless`) that makes a deliberate prompt
 edit distinguishable from tampering.
@@ -69,7 +70,7 @@ Upstream: https://github.com/milad-hub/orchestrate-agents
 ## Environment notes
 
 This bundle ships with no assumptions about your machine — no plugins, MCP
-servers, or failed capabilities are baked in. `/orchestrate-sync` writes
+servers, or failed capabilities are baked in. The sync skill writes
 what it finds on THIS installation into this section (denied native tools,
 failed/disabled capabilities to exclude, verified frontmatter support).
 Orchestration never repairs or enables third-party capabilities.

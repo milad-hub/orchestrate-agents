@@ -44,6 +44,13 @@ $Verb = if ($Uninstall) { "Uninstall" } else { "Install" }
 # them too, or a rename would strand a directory nothing can clean up.
 $RetiredSkills = @("orchestrate-update")
 
+function Test-RetiredSkill {
+    param([string]$Path)
+    $skill = Join-Path $Path "SKILL.md"
+    return (Test-Path -LiteralPath $skill) -and
+        ([System.IO.File]::ReadAllText($skill)).Contains("orchestrator-spec")
+}
+
 function Get-Prompt {
     param([string]$EnvVar, [string]$Text, [string]$Default)
     if ($NonInteractive) {
@@ -194,7 +201,7 @@ if (-not $Uninstall) {
         Write-Host ("  {0,-8} {1} ({2})" -f "python", $pv, $pyFound)
     } else {
         Write-Host ("  {0,-8} MISSING -- {1}" -f "python",
-            "no python 3.7+ on PATH; verify-install.py and the settings UI need it, and /orchestrate-sync would fall back to checking by hand")
+            "no python 3.7+ on PATH; verify-install.py and the settings UI need it, and the sync skill would fall back to checking by hand")
         $MissingDeps += "python"
     }
     Confirm-Missing
@@ -376,7 +383,8 @@ function Get-BundleEntries {
         $entries += (Join-Path $Dir "skills\$($d.Name)")
     }
     foreach ($name in $RetiredSkills) {
-        $entries += (Join-Path $Dir "skills\$name")
+        $path = Join-Path $Dir "skills\$name"
+        if (Test-RetiredSkill $path) { $entries += $path }
     }
     $entries += (Join-Path $Dir "orchestrator-spec")
     $entries += (Join-Path $Dir "README-orchestration.md")
@@ -384,15 +392,17 @@ function Get-BundleEntries {
     return $entries
 }
 
+$claudeEntries = @()
+$codexEntries = @()
+if ($WantClaude) {
+    $claudeEntries = Get-BundleEntries -Dir $TargetClaudeDir -AgentSrc (Join-Path $Templates "agents") -SkillSrc (Join-Path $Templates "skills")
+}
+if ($WantCodex) {
+    $codexEntries = Get-BundleEntries -Dir $TargetCodexDir -AgentSrc (Join-Path $Templates "codex\agents") -SkillSrc (Join-Path $Templates "codex\skills")
+}
+
 if ($Uninstall) {
-    $removeList = @()
-    if ($WantClaude) {
-        $removeList += Get-BundleEntries -Dir $TargetClaudeDir -AgentSrc (Join-Path $Templates "agents") -SkillSrc (Join-Path $Templates "skills")
-    }
-    if ($WantCodex) {
-        $removeList += Get-BundleEntries -Dir $TargetCodexDir -AgentSrc (Join-Path $Templates "codex\agents") -SkillSrc (Join-Path $Templates "codex\skills")
-    }
-    $present = @($removeList | Where-Object { Test-Path -LiteralPath $_ })
+    $present = @(($claudeEntries + $codexEntries) | Where-Object { Test-Path -LiteralPath $_ })
     if ($present.Count -eq 0) {
         Write-Host ""
         Write-Host "Nothing to uninstall - no bundle files found there."
@@ -428,8 +438,26 @@ if ($Uninstall) {
 # ---- 3. overwrite check -----------------------------------------------------
 
 $existing = @()
-if ($WantClaude -and (Test-Path (Join-Path $TargetClaudeDir "agents\task-orchestrator.md"))) { $existing += $TargetClaudeDir }
-if ($WantCodex -and (Test-Path (Join-Path $TargetCodexDir "agents\task-orchestrator.md"))) { $existing += $TargetCodexDir }
+$foreign = @()
+foreach ($target in @(@{ Dir = $TargetClaudeDir; Entries = $claudeEntries },
+                     @{ Dir = $TargetCodexDir; Entries = $codexEntries })) {
+    if (-not $target.Entries) { continue }
+    if (Test-Path (Join-Path $target.Dir "agents\task-orchestrator.md")) {
+        $existing += $target.Dir
+    } else {
+        $foreign += @($target.Entries | Where-Object { Test-Path -LiteralPath $_ })
+    }
+}
+if ($foreign.Count -gt 0) {
+    Write-Host ""
+    Write-Host "These already exist, but this bundle is not installed there, so they may"
+    Write-Host "be your own. Installing overwrites them and keeps no copy:"
+    foreach ($p in $foreign) { Write-Host "  $p" }
+    if ((Get-PromptBool -EnvVar "ORCH_OVERWRITE" -Text "Overwrite them" -Default "n") -ne "true") {
+        Write-Host "Nothing was written. Move or rename them, then install again."
+        exit 1
+    }
+}
 if ($existing.Count -gt 0) {
     if (-not $NonInteractive) {
         Write-Host "Existing orchestration install found at: $($existing -join ', ')"
@@ -439,6 +467,9 @@ if ($existing.Count -gt 0) {
         Write-Host "Aborted -- nothing was changed."
         exit 0
     }
+}
+foreach ($p in $foreign) {
+    if ((Split-Path $p -Leaf) -eq "orchestration.json") { Remove-Item -LiteralPath $p -Force }
 }
 
 # ---- 4. workflow toggles -----------------------------------------------------
@@ -450,15 +481,15 @@ $AllowTestWrites = Get-EnvBool -EnvVar "ORCH_ALLOW_TEST_WRITES" -Default "n"
 $AllowBuildServe = Get-EnvBool -EnvVar "ORCH_ALLOW_BUILD_SERVE" -Default "n"
 
 # The validator only gets Edit/Write in its Claude tools allowlist when test
-# writes are on -- with the default off the harness keeps it read-only, so the
-# rule doesn't depend on the prompt being obeyed.
+# writes are on. That holds back the edit tools, not what Bash can write: that
+# part is a prompt rule.
 if ($AllowTestWrites -eq "true") { $ValidatorWriteTools = ", Edit, Write" } else { $ValidatorWriteTools = "" }
 
 # ---- 5. misc tokens -----------------------------------------------------------
 
 $InstallDate = Get-Date -Format "yyyy-MM-dd"
 $ClaudeVersion = "unknown - run /orchestrate-sync"
-$CodexVersion = "unknown - run /orchestrate-sync"
+$CodexVersion = 'unknown - run $orchestrate-sync'
 if ($WantClaude) {
     try {
         $v = (& claude --version 2>$null | Select-Object -First 1)
@@ -560,12 +591,28 @@ function Get-EditedKnowledge {
     }
 }
 
+function Remove-RetiredKnowledge {
+    param([string]$Src, [string]$Spec)
+    $known = @([System.IO.File]::ReadAllLines((Join-Path $Templates "retired-knowledge.txt")))
+    $hashFile = Join-Path $Spec $KnowledgeHashes
+    if (Test-Path -LiteralPath $hashFile) { $known += [System.IO.File]::ReadAllLines($hashFile) }
+    foreach ($entry in @(Get-KnowledgeHashes -Spec $Spec)) {
+        if (Test-Path -LiteralPath (Join-Path $Src $entry.Rel)) { continue }
+        if ($known -contains $entry.Line) {
+            Remove-Item -LiteralPath (Join-Path $Spec $entry.Rel) -Force
+        } elseif ($known | Where-Object { $_.EndsWith("  $($entry.Rel)") }) {
+            $entry.Rel
+        }
+    }
+}
+
 function Install-Spec {
     param([string]$Dir, [hashtable]$TokenMap)
     $src = Join-Path $Templates "orchestrator-spec"
     $spec = Join-Path $Dir "orchestrator-spec"
     $upgrading = Test-Path -LiteralPath (Join-Path $spec "knowledge")
     $kept = @(Get-EditedKnowledge -Src $src -Spec $spec -TokenMap $TokenMap)
+    $kept += @(Remove-RetiredKnowledge -Src $src -Spec $spec)
     Copy-Tree -SrcRoot $src -DstRoot $spec -TokenMap $TokenMap -Skip $kept
     $lines = @(Get-KnowledgeHashes -Spec $spec |
         Where-Object { ($kept -notcontains $_.Rel) -and (Test-Path -LiteralPath (Join-Path $src $_.Rel)) } |
@@ -596,17 +643,26 @@ function Install-Spec {
 # fan-out anything here can select.
 $RequiredThreads = 8
 
-# The value of max_concurrent_threads_per_session inside the [agents] table, or
-# $null if absent. Scoped to that table so an identically named key under
-# another section cannot be mistaken for it.
-function Get-CodexThreadLimit {
+function Get-CodexAgentsSettings {
     param([string]$Raw)
-    $block = [regex]::Match($Raw, '(?ms)^[ \t]*\[agents\][ \t]*\r?$(.*?)(?=^[ \t]*\[|\z)')
-    if (-not $block.Success) { return $null }
-    $key = [regex]::Match($block.Groups[1].Value,
-        '(?m)^[ \t]*max_concurrent_threads_per_session[ \t]*=[ \t]*(\d+)')
-    if (-not $key.Success) { return $null }
-    return [int]$key.Groups[1].Value
+    $name = '["'']?agents["'']?[ \t]*'
+    $inside = $false
+    foreach ($line in ($Raw -split '\r?\n')) {
+        $line = $line -replace '#.*', ''
+        if ($line -match '^[ \t]*\[') { $inside = $line -cmatch ('^[ \t]*\[[ \t]*' + $name + '\]') }
+        if ($inside -or ($line -cmatch ('^[ \t]*' + $name + '[.=]'))) { $line }
+    }
+}
+
+function Get-CodexThreadLimit {
+    param([string[]]$Settings)
+    $pattern = '(?<![A-Za-z0-9_])(max_concurrent_threads_per_session|max_threads)["'']?[ \t]*=[ \t]*(\d+)'
+    foreach ($line in $Settings) {
+        $key = [regex]::Match($line, $pattern)
+        if ($key.Success) {
+            return [pscustomobject]@{ Name = $key.Groups[1].Value; Value = [int]$key.Groups[2].Value }
+        }
+    }
 }
 
 function Merge-CodexConfig {
@@ -623,24 +679,29 @@ function Merge-CodexConfig {
         New-Item -ItemType Directory -Force -Path (Split-Path $codexConfig) | Out-Null
         [System.IO.File]::WriteAllText($codexConfig, "[agents]`nmax_concurrent_threads_per_session = $RequiredThreads`n", $Utf8NoBom)
         Write-Host "Created $codexConfig with a default [agents] table."
-    } elseif ((Get-Content -Raw $codexConfig) -match '(?m)^[ \t]*\[agents\][ \t]*$') {
+        return
+    }
+    $settings = @(Get-CodexAgentsSettings -Raw ([System.IO.File]::ReadAllText($codexConfig, $Utf8NoBom)))
+    if ($settings.Count -gt 0) {
         # Never modified - an existing [agents] table is the user's. But there
         # is no reason to make them go read a number the installer can read.
-        $limit = Get-CodexThreadLimit -Raw (Get-Content -Raw $codexConfig)
+        $limit = Get-CodexThreadLimit -Settings $settings
         if ($null -eq $limit) {
             Write-Host "WARNING: $codexConfig has an [agents] table with no"
             Write-Host "max_concurrent_threads_per_session. Add"
             Write-Host "'max_concurrent_threads_per_session = $RequiredThreads' to it, or the"
             Write-Host "manager may not get the $RequiredThreads parallel delegates it plans for."
-        } elseif ($limit -lt $RequiredThreads) {
+        } elseif ($limit.Value -lt $RequiredThreads) {
             Write-Host "WARNING: $codexConfig sets"
-            Write-Host "max_concurrent_threads_per_session = $limit, below the $RequiredThreads parallel"
+            Write-Host "$($limit.Name) = $($limit.Value), below the $RequiredThreads parallel"
             Write-Host "delegates the manager plans for. Raise it to $RequiredThreads or delegates will"
             Write-Host "queue. Your config was not modified."
         }
     } else {
-        Add-Content -Path $codexConfig -Value "`n[agents]`nmax_concurrent_threads_per_session = $RequiredThreads" -Encoding UTF8
+        Copy-Item -LiteralPath $codexConfig -Destination "$codexConfig.before-orchestrate" -Force
+        [System.IO.File]::AppendAllText($codexConfig, "`n[agents]`nmax_concurrent_threads_per_session = $RequiredThreads`n", $Utf8NoBom)
         Write-Host "Appended [agents] table to $codexConfig."
+        Write-Host "The file as it was before: $codexConfig.before-orchestrate"
     }
 }
 
@@ -654,7 +715,7 @@ function Remove-RetiredSkills {
     param([string]$Dir)
     foreach ($name in $RetiredSkills) {
         $path = Join-Path $Dir "skills\$name"
-        if (Test-Path $path) {
+        if (Test-RetiredSkill $path) {
             Remove-Item -Recurse -Force $path
             $script:RemovedSkills += $path
         }
@@ -668,18 +729,33 @@ function Remove-RetiredSkills {
 # A stale prompt-hashes.json would mismatch the new prompts on every upgrade,
 # so drop it; the next /orchestrate-sync re-blesses.
 function Install-Config {
-    param([string]$Dir)
+    param([string]$Dir, [string]$Previous = "")
     $hashes = Join-Path $Dir "orchestrator-spec\prompt-hashes.json"
     if (Test-Path $hashes) { Remove-Item $hashes -Force }
     $config = Join-Path $Dir "orchestration.json"
-    if (Test-Path $config) {
-        $script:KeptConfig += $Dir
-    } else {
+    if (-not (Test-Path $config)) {
         Copy-Item -Path (Join-Path $Dir "orchestrator-spec\orchestration.template.json") -Destination $config -Force
+        return
     }
+    $script:KeptConfig += $Dir
+    $reapply = @("--reapply", "--dir", $Dir)
+    if ($Previous) { $reapply += @("--previous", $Previous) }
+    $py = Find-Python
+    if ($py) {
+        & $py -I (Join-Path $Templates "orchestrator-spec\config-ui.py") @reapply | Out-Host
+        if ($LASTEXITCODE -eq 0) {
+            if ($Previous) { Remove-Item -LiteralPath $Previous -Recurse -Force }
+            return
+        }
+    }
+    $quoted = ($reapply | ForEach-Object { if ($_ -like "--*") { $_ } else { "`"$_`"" } }) -join " "
+    Write-Host "WARNING: the new agent files in $Dir have the bundle's"
+    Write-Host "models and effort, not the ones in your orchestration.json. With Python 3.7"
+    Write-Host "or later installed, this writes yours into them:"
+    Write-Host "  python -I `"$(Join-Path $Dir "orchestrator-spec\config-ui.py")`" $quoted"
 }
 
-# Machine-readable install facts. /orchestrate-sync's fast path compares
+# Machine-readable install facts. /orchestrate-sync compares
 # cliVersion against `claude --version` / `codex --version` and writes back
 # what it saw -- parsing prose out of a README was the previous design and it
 # referred to a line that did not exist.
@@ -712,19 +788,28 @@ if ($WantClaude) {
 
 if ($WantCodex) {
     New-Item -ItemType Directory -Force -Path $TargetCodexDir | Out-Null
+    $previousRoles = ""
+    if (Test-Path -LiteralPath (Join-Path $TargetCodexDir "orchestration.json")) {
+        $previousRoles = Join-Path ([System.IO.Path]::GetTempPath()) ("orch-roles-" + [guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $previousRoles | Out-Null
+        foreach ($role in Get-ChildItem -Path (Join-Path $Templates "codex\agents") -Filter "*.toml") {
+            $old = Join-Path $TargetCodexDir "agents\$($role.Name)"
+            if (Test-Path -LiteralPath $old) { Copy-Item -LiteralPath $old -Destination $previousRoles }
+        }
+    }
     $tokenMap = Get-TokenMap -AgentHomeDir $TargetCodexDir -Platform "codex"
     Install-Spec -Dir $TargetCodexDir -TokenMap $tokenMap
     Copy-Tree -SrcRoot (Join-Path $Templates "codex\agents") -DstRoot (Join-Path $TargetCodexDir "agents") -TokenMap $tokenMap
     Copy-Tree -SrcRoot (Join-Path $Templates "codex\skills") -DstRoot (Join-Path $TargetCodexDir "skills") -TokenMap $tokenMap
     Copy-Substituted -SrcFile (Join-Path $Templates "codex\README-orchestration.template.md") -DstFile (Join-Path $TargetCodexDir "README-orchestration.md") -TokenMap $tokenMap
     Remove-RetiredSkills -Dir $TargetCodexDir
-    Install-Config -Dir $TargetCodexDir
+    Install-Config -Dir $TargetCodexDir -Previous $previousRoles
     Write-InstallState -Dir $TargetCodexDir -Platform "codex"
     Merge-CodexConfig
 }
 
-# One closing message. The next step is identical on both platforms, so
-# saying it twice in different words only makes it easier to skip.
+# One closing message: saying the same step twice in different words only
+# makes it easier to skip.
 $targets = @()
 if ($WantClaude) { $targets += $TargetClaudeDir }
 if ($WantCodex) { $targets += $TargetCodexDir }
@@ -750,12 +835,16 @@ $UiDir = if ($WantClaude) { $TargetClaudeDir } else { $TargetCodexDir }
 $UiScript = Join-Path $UiDir "orchestrator-spec\config-ui.py"
 $PyBin = Find-Python
 
+$sync = '/orchestrate-sync'
+if (-not $WantClaude) { $sync = '$orchestrate-sync' }
+elseif ($WantCodex) { $sync = '/orchestrate-sync in Claude Code and $orchestrate-sync in Codex' }
+
 Write-Host ""
-Write-Host "Next: open a session and run /orchestrate-sync - once per platform you"
-Write-Host "installed. It reconciles tool allowlists, MCP routing and the capability"
-Write-Host "deny list against THIS machine, and records the prompt hashes it checks"
-Write-Host "against later. Recommended before your first real /orchestrate run; the"
-Write-Host "bundle works without it, just conservatively."
+Write-Host "Next: open a new session and run $sync."
+Write-Host "It reconciles tool allowlists, MCP routing and the capability deny list"
+Write-Host "against THIS machine, and records the prompt hashes it checks against"
+Write-Host "later. Recommended before your first real run; the bundle works without"
+Write-Host "it, just conservatively."
 
 if ($PyBin) {
     Write-Host ""

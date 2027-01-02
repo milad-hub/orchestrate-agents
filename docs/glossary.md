@@ -1,12 +1,6 @@
----
-id: glossary
-category: memory
-title: Terms used across the bundle, with their exact meaning here
-applies: *
-precedence: 20
----
-
 # Glossary
+
+**Spec:** [orchestrator-spec/README.md](../templates/orchestrator-spec/README.md)
 
 Several of these words mean something narrower here than in general use. Where that is
 true, the narrow meaning is the one that applies.

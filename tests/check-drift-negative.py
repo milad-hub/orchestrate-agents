@@ -94,6 +94,10 @@ results = [
          lambda t: t.replace("| test-validator | low |",
                              "| test-validator | high |", 1),
          "does not list the shipped defaults"),
+    case("a slash command in the Codex tree is rejected",
+         CODEX_RUN_SKILL,
+         lambda t: t.replace("via $orchestrate.", "via /orchestrate.", 1),
+         "Codex calls skills with $"),
     # docs/ explains the spec instead of restating it, so a page pointing at a
     # file that moved has silently stopped describing anything -- and nothing
     # else fails when documentation goes stale.

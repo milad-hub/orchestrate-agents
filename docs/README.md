@@ -38,3 +38,5 @@ a spec file that no longer exists.
 | [extending.md](extending.md) | Adding a rule, a skill, a provider or a platform |
 | [testing.md](testing.md) | What the harness proves, and what it cannot |
 | [best-practices.md](best-practices.md) | Conventions for changing this bundle |
+| [decisions.md](decisions.md) | Decisions already taken, and what they rule out |
+| [glossary.md](glossary.md) | Terms with a narrower meaning here |

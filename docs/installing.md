@@ -18,12 +18,14 @@ would break if one is missing. Then it asks two questions:
 
 For Codex, the `[agents]` concurrency setting always goes into the global
 `~/.codex/config.toml`, also for an install into one project. Your existing
-`config.toml` is never overwritten, and an existing `[agents]` table is left
-untouched. The installer only says something when
-`max_concurrent_threads_per_session` is missing or below 8, the highest number
-of workers the settings page can select. Codex only runs what the manager asks
-for, so a higher cap costs nothing and a lower one silently shrinks the
-fan-out.
+`config.toml` is never overwritten, and existing `agents` settings are left
+untouched, however they are written. Only a file without any gets an `[agents]`
+table added at its end, and the file as it was is saved beside it as
+`config.toml.before-orchestrate`. The installer says something when
+`max_concurrent_threads_per_session` (or `max_threads`, its older name) is
+missing or below 8, the highest number of workers the settings page can select.
+Codex only runs what the manager asks for, so a higher cap costs nothing and a
+lower one silently shrinks the fan-out.
 
 If orchestrate is **already installed**, the installer says so and offers a
 menu before asking anything else:
@@ -43,6 +45,12 @@ It looks in the global targets and in the current directory, so a
 project-scoped install is found by re-running the installer inside that
 project.
 
+If the bundle is not installed but **files of the same names are there**, such
+as your own `agents/test-validator.md`, the installer lists them and asks
+before it overwrites anything. The answer is no unless you say yes. An
+`orchestration.json` found there is replaced as well, not used: a project you
+cloned could bring one that allows more than the shipped settings.
+
 The bootstrap scripts download this repository's archive into a temporary
 directory, run the installer from it and delete the directory afterwards.
 `ORCH_REF` picks another branch or tag than `main`. Downloading the ZIP by hand
@@ -58,8 +66,13 @@ own setting does not change. A rule set by your organisation still applies.
 Set `ORCH_NONINTERACTIVE=1` and choose with `ORCH_PLATFORM` (`claude`, `codex`
 or `both`), `ORCH_SCOPE` (`global` or `project`), `ORCH_PROJECT_DIR` and
 `ORCH_OVERWRITE` (`y` or `n`). The header of each installer lists them all.
+Without `ORCH_OVERWRITE=y` an existing install stays as it is, and files of your
+own with the same names stop the installer with exit code 1.
 
 ## Permissions and models after an install
+
+This page writes `/orchestrate-sync`, as in Claude Code. Codex calls skills with
+`$`, so there it is `$orchestrate-sync`.
 
 **Test-file writes and build/serve commands are OFF**, because widening a
 permission is a deliberate decision, not a question to answer while skimming
@@ -89,7 +102,13 @@ Re-run the installer over an existing install. The generated tree — agents,
 skills, spec, README — is replaced; that is what upgrading means. Your
 `orchestration.json` is **kept**, because it holds the models, effort,
 permission flags and capability deny list `/orchestrate-sync` reconciled
-for your machine, and the installer says so when it keeps it.
+for your machine, and the installer says so when it keeps it. It then writes
+your models, effort and test-write permission into the new agent files, and
+keeps a model you pinned in a Codex role file. When test-file writes are on, it
+says that the validator gets `Edit` and `Write`. Kept settings win over
+`ORCH_ALLOW_TEST_WRITES` and `ORCH_ALLOW_BUILD_SERVE`, which only matter for a
+first install. This step needs Python. Without it the installer warns that the
+agents have the shipped models, and prints the command to run later.
 
 Documents you edited or added under `orchestrator-spec/knowledge/` are kept
 too, and the index is rebuilt to include them. The installer compares each
@@ -98,6 +117,9 @@ it kept. An install from before that file existed has nothing to compare
 with, so any document that differs from the new release is kept; delete a
 listed file and reinstall to take the release's version. Uninstalling still
 removes the whole directory.
+
+A document that a new release no longer ships is deleted when nobody edited it.
+An edited one is kept and listed.
 
 Agent `tools:` allowlists *are* regenerated, on purpose: re-deriving them against your current plugins and servers is
 `/orchestrate-sync`'s job, and carrying a stale allowlist forward would
